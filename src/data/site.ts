@@ -78,7 +78,6 @@ export const NAV: readonly NavItem[] = [
     ],
   },
   { label: 'Work', href: '/work' },
-  { label: 'Pricing', href: '/pricing' },
   { label: 'Why Artifact', href: '/why-artifact', children: WHY_ARTIFACT },
   { label: 'Insights', href: '/insights' },
   { label: 'About', href: '/about' },
@@ -93,7 +92,7 @@ export const CTA = {
   talk: { label: 'Tell Us About Your Project', href: '/contact' },
   build: { label: 'Start a Project', href: '/contact' },
   work: { label: 'See Our Work', href: '/work' },
-  pricing: { label: 'See Pricing', href: '/pricing' },
+  process: { label: 'See How We Work', href: '/how-we-work' },
 } as const;
 
 const abs = (path: string) => (path.startsWith('http') ? path : `${SITE.url}${path}`);

@@ -2,8 +2,9 @@
 // own situation. Everything else on the site — the five service pages, the case
 // studies, the capability depth — hangs off one of these.
 //
-// Ranges are typical engagement sizes, not quotes. They exist to qualify, not
-// to look cheap: see /pricing.
+// No prices here, by design: engagements are scoped to each organization, from
+// a focused initiative to a multi-phase program, and the conversation starts
+// on /contact rather than at a number.
 
 export interface Door {
   id: string;
@@ -14,8 +15,6 @@ export interface Door {
   label: string;
   /** Nav and card sub-label. */
   summary: string;
-  priceRange: string;
-  priceNote: string;
   heroLines: { text: string; italic?: boolean }[];
   lede: string;
   /** The situations that send someone through this door. */
@@ -36,8 +35,6 @@ export const DOORS: readonly Door[] = [
     num: '01',
     label: 'Fix my digital business',
     summary: 'Your website or customer experience is holding the business back.',
-    priceRange: '$7.5K–$25K+',
-    priceNote: 'Typical range for a redesign or experience rebuild.',
     heroLines: [{ text: 'Your business grew.' }, { text: 'Your digital experience didn’t.', italic: true }],
     lede:
       'The site, the storefront or the customer experience made sense a few years ago. It doesn’t represent the company you are now, and it’s costing you work you should be winning. We find what’s getting in the way, redesign it and build what needs to change.',
@@ -60,7 +57,7 @@ export const DOORS: readonly Door[] = [
     cta: { label: 'Show Us What’s Broken', href: '/contact?intent=fix' },
     metaTitle: 'Fix My Digital Business · Website & Experience Rebuilds · Artifact Digital',
     metaDescription:
-      'Your business grew and your digital experience didn’t. Artifact Digital finds what’s getting in the way, redesigns the experience and builds what needs to change. Typical engagements $7.5K–$25K+.',
+      'Your business grew and your digital experience didn’t. Artifact Digital finds what’s getting in the way, redesigns the experience and builds what needs to change.',
   },
   {
     id: 'build',
@@ -68,8 +65,6 @@ export const DOORS: readonly Door[] = [
     num: '02',
     label: 'Build my product',
     summary: 'You need software built — an app, a portal, a tool, a product.',
-    priceRange: '$15K–$75K+',
-    priceNote: 'Typical range from first working version to production software.',
     heroLines: [{ text: 'You know what needs to exist.' }, { text: 'We help make it real.', italic: true }],
     lede:
       'A web app, a customer portal, an internal tool, a configurator, a product you intend to sell. From the first working version to production software, with strategy, UX, visual design and engineering in one senior team — the people you meet are the ones who build it.',
@@ -92,7 +87,7 @@ export const DOORS: readonly Door[] = [
     cta: { label: 'Tell Us What You Want to Build', href: '/contact?intent=build' },
     metaTitle: 'Build My Product · Web Apps, Portals & Custom Software · Artifact Digital',
     metaDescription:
-      'Web apps, customer portals, internal tools and AI-enabled products, from first working version to production software. Typical engagements $15K–$75K+ with Artifact Digital.',
+      'Web apps, customer portals, internal tools and AI-enabled products, from first working version to production software, built by one senior team at Artifact Digital.',
   },
   {
     id: 'workshop',
@@ -100,11 +95,9 @@ export const DOORS: readonly Door[] = [
     num: '03',
     label: 'Figure out what we should build',
     summary: 'You know something has to change. You don’t yet know what.',
-    priceRange: '$2.5K–$7.5K',
-    priceNote: 'A fixed-scope workshop, usually two to four weeks.',
     heroLines: [{ text: 'Don’t start by building.' }, { text: 'Start by finding the right thing to build.', italic: true }],
     lede:
-      'The Opportunity Workshop is a short, fixed-price engagement: we study how your business actually works, find where the friction and the opportunities are, and give you a practical plan for what should happen next — including what isn’t worth doing.',
+      'The Opportunity Workshop is a short, focused engagement: we study how your business actually works, find where the friction and the opportunities are, and give you a practical plan for what should happen next — including what isn’t worth doing.',
     recognize: [
       '“We need to do something with AI”',
       '“We think we need a new website”',
@@ -125,7 +118,7 @@ export const DOORS: readonly Door[] = [
     cta: { label: 'Find the Opportunity', href: '/contact?intent=workshop' },
     metaTitle: 'Opportunity Workshop · Digital Strategy Sprint · Artifact Digital',
     metaDescription:
-      'A short, fixed-price workshop: we study how your business works, find the biggest digital and AI opportunities, and give you a practical plan for what to build next. $2.5K–$7.5K.',
+      'A short, focused workshop: we study how your business works, find the biggest digital and AI opportunities, and give you a practical plan for what to build next.',
   },
 ];
 

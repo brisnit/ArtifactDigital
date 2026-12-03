@@ -10,7 +10,7 @@ import { DOORS, doorById } from '../data/doors';
 import { METHOD } from '../data/method';
 
 // One template for all three doors. They differ in content, not in shape: the
-// situation, what the work involves, the proof, the range, and one next step.
+// situation, what the work involves, the proof, and one next step.
 interface Props {
   door: string;
 }
@@ -34,12 +34,6 @@ const jsonLd = {
       url: `${SITE.url}${door.href}`,
       provider: { '@id': `${SITE.url}/#organization` },
       areaServed: 'United States',
-      offers: {
-        '@type': 'Offer',
-        priceCurrency: 'USD',
-        description: `${door.priceRange} — ${door.priceNote}`,
-        url: `${SITE.url}/pricing`,
-      },
     },
     orgNode,
     breadcrumb([
@@ -68,11 +62,7 @@ const jsonLd = {
         ))}
       </h1>
       <p class="case-lede reveal">{door.lede}</p>
-      <div class="door-price reveal">
-        <span class="door-price__range">{door.priceRange}</span>
-        <span class="door-price__note">{door.priceNote} <a href="/pricing">How pricing works</a></span>
-      </div>
-      <div class="hero-actions reveal">
+      <div class="hero-actions reveal" style="margin-top: 2rem;">
         <Button href={door.cta.href} label={door.cta.label} variant="primary" />
         <Button href={CTA.work.href} label={CTA.work.label} variant="secondary" />
       </div>
@@ -160,7 +150,7 @@ const jsonLd = {
           <a class="service-link-card reveal-card" href={o.href}>
             <h3>{o.label}</h3>
             <p>{o.summary}</p>
-            <span class="service-link-card__more">{o.priceRange} →</span>
+            <span class="service-link-card__more">{o.cta.label} →</span>
           </a>
         ))}
       </div>
@@ -169,8 +159,8 @@ const jsonLd = {
 
   <CtaBand
     heading="Tell us what’s going on."
-    sub="A few sentences is enough. You’ll get a straight answer about what it would take — and whether we’re the right people for it."
+    sub="A few sentences is enough. Every engagement is shaped around your goals, so you’ll get a straight answer about what it would take — and whether we’re the right people for it."
     primary={door.cta}
-    secondary={CTA.pricing}
+    secondary={CTA.process}
   />
 </BaseLayout>

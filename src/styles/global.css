@@ -4152,7 +4152,7 @@ html:not(.js) .nav-item--has-menu:focus-within .nav-mega {
 }
 
 /* ============================================================
-   Positioning rebuild: the moment, the three doors, pricing.
+   Positioning rebuild: the moment, the three doors.
    ============================================================ */
 
 /* -------------------- 02 The moment -------------------- */
@@ -4239,14 +4239,6 @@ html:not(.js) .nav-item--has-menu:focus-within .nav-mega {
   letter-spacing: -0.025em;
   text-wrap: balance;
 }
-.door-card__price {
-  margin: 0.2rem 0 0;
-  font-family: 'Space Grotesk', sans-serif;
-  font-weight: 700;
-  font-size: 1.05rem;
-  color: var(--accent-strong);
-}
-.door-card:hover .door-card__price, .door-card:focus-visible .door-card__price { color: var(--blush); }
 .door-card__body { margin: 0; color: var(--steel); line-height: 1.55; flex: 1; }
 .door-card:hover .door-card__body, .door-card:focus-visible .door-card__body { color: rgba(255, 255, 255, 0.78); }
 .door-card__more { font-family: 'DM Sans', sans-serif; font-size: 0.88rem; color: var(--steel-soft); }
@@ -4279,25 +4271,6 @@ html:not(.js) .nav-item--has-menu:focus-within .nav-mega {
 .decide-note { margin: 1.5rem 0 0; color: var(--steel); line-height: 1.6; max-width: 46ch; }
 
 /* -------------------- Door pages -------------------- */
-.door-price {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.4rem 1rem;
-  margin: 1.75rem 0 0;
-  padding-top: 1.25rem;
-  border-top: 1px solid rgba(17, 17, 17, 0.12);
-}
-.door-price__range {
-  font-family: 'Space Grotesk', sans-serif;
-  font-weight: 700;
-  font-size: clamp(1.4rem, 2.4vw, 1.9rem);
-  letter-spacing: -0.02em;
-  color: var(--ink);
-}
-.door-price__note { color: var(--steel); font-size: 0.95rem; }
-.door-price__note a { color: var(--accent-strong); text-underline-offset: 3px; }
-
 .door-list {
   list-style: none;
   margin: 0;
@@ -4352,81 +4325,9 @@ html:not(.js) .nav-item--has-menu:focus-within .nav-mega {
 .door-step__body { margin: 0; color: var(--steel); line-height: 1.65; max-width: 62ch; }
 .door-others { background: var(--stone); }
 
-/* -------------------- Pricing -------------------- */
-.price-grid {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: clamp(1rem, 2vw, 1.5rem);
-}
-.price-card {
-  display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
-  padding: clamp(1.75rem, 3vw, 2.5rem);
-  background: #fff;
-  border: 1px solid rgba(17, 17, 17, 0.12);
-  border-radius: var(--radius-media);
-}
-.price-card__num {
-  font-family: 'DM Sans', sans-serif;
-  font-weight: 700;
-  font-size: 0.78rem;
-  letter-spacing: 0.1em;
-  color: var(--accent-strong);
-}
-.price-card__title {
-  margin: 0;
-  font-family: 'DM Sans', sans-serif;
-  font-weight: 700;
-  font-size: clamp(1.2rem, 2vw, 1.5rem);
-  letter-spacing: -0.02em;
-  text-wrap: balance;
-}
-.price-card__range {
-  margin: 0.5rem 0 0;
-  font-family: 'Space Grotesk', sans-serif;
-  font-weight: 700;
-  font-size: clamp(1.6rem, 3vw, 2.2rem);
-  letter-spacing: -0.03em;
-  color: var(--ink);
-}
-.price-card__note { margin: 0.15rem 0 0.9rem; font-size: 0.85rem; color: var(--steel-soft); }
-.price-card__body { margin: 0 0 1.1rem; color: var(--steel); line-height: 1.6; }
-.price-card__list { list-style: none; margin: 0 0 1.5rem; padding: 0; display: grid; gap: 0.5rem; flex: 1; }
-.price-card__list li {
-  position: relative;
-  padding-left: 1.4rem;
-  color: var(--ink);
-  font-size: 0.95rem;
-  line-height: 1.45;
-}
-.price-card__list li::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 0.55em;
-  width: 7px;
-  height: 7px;
-  background: var(--accent);
-}
-.price-card__link {
-  font-family: 'DM Sans', sans-serif;
-  font-weight: 500;
-  color: var(--accent-strong);
-  text-decoration: none;
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-}
-.price-card__link:hover { text-decoration: underline; text-underline-offset: 4px; }
-.pricing-note { margin: clamp(2rem, 4vw, 3rem) 0 0; max-width: 72ch; color: var(--steel); line-height: 1.7; }
-
 /* -------------------- Responsive -------------------- */
 @media (max-width: 960px) {
-  .door-grid, .price-grid { grid-template-columns: 1fr; }
+  .door-grid { grid-template-columns: 1fr; }
 }
 @media (max-width: 760px) {
   .moment-list, .door-list { grid-template-columns: 1fr; }
