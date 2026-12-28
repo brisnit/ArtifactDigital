@@ -202,9 +202,9 @@ Add them to the project's `screens` array in `src/data/vegas.ts`: `{ src, label,
 1. Export the image at the size above and drop it in `public/images/vegas/`.
 2. Open `src/data/vegas.ts`, find the slot in `ASSETS`, and set `src` (and `width` / `height` if they differ). Example:
    ```ts
-   heroSkyline: { src: '/images/vegas/vegas-hero-skyline.webp', width: 2880, height: 1800, alt: '' },
+   architecture: { src: '/images/vegas/vegas-architecture.webp', width: 2400, height: 2400, alt: '' },
    ```
-3. Any hero slot with a `src` renders as an image instead of its procedural layer. Slots left as `null` keep the procedural art, so you can replace them one at a time.
+3. Slots left as `null` keep their placeholder. The hero and closing skyline are not `ASSETS` slots: replace them with `tools/vegas_hero_images.py` and the `SKYLINE` values (see V2 status above).
 4. Run `npm run build` and check `/vegas` at 390 px and 1440 px wide.
 
 Decorative layers keep `alt: ''`. Only the portrait and product screens need descriptive alt text.
