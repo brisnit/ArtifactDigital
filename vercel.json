@@ -46,5 +46,16 @@
       "destination": "/work",
       "permanent": true
     }
+  ],
+  "headers": [
+    {
+      "source": "/britt-midgette.vcf",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "text/vcard; charset=utf-8"
+        }
+      ]
+    }
   ]
 }

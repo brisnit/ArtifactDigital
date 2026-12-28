@@ -1,0 +1,13 @@
+BEGIN:VCARD
+VERSION:3.0
+N:Midgette;Britt;;;
+FN:Britt Midgette
+ORG:Artifact Digital
+TITLE:Founder
+EMAIL;TYPE=INTERNET,WORK:hello@artifactdigital.co
+TEL;TYPE=WORK,VOICE:+1-619-504-5736
+ADR;TYPE=WORK:;;;San Diego;CA;;USA
+URL:https://www.artifactdigital.co
+X-SOCIALPROFILE;TYPE=linkedin:https://www.linkedin.com/company/artifact-digital-co/
+NOTE:Met in Las Vegas\, January 2027. Product strategy\, experience design\, software and applied AI.
+END:VCARD

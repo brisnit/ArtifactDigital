@@ -76,6 +76,30 @@ export default async function handler(req, res) {
 
   if (honeypot) return res.status(200).json({ ok: true }); // silently drop spam
 
+  // Optional campaign context (sent by /vegas). Short categories only; every
+  // value is length-capped and escaped before it reaches the email. Forms that
+  // don't send these fields behave exactly as before.
+  const tag = (v, n = 80) => String(v == null ? '' : v).replace(/[\r\n]+/g, ' ').trim().slice(0, n);
+  const campaign = {
+    campaign: tag(data.campaign, 40),
+    state: tag(data.state, 12),
+    interest: tag(data.interest, 40),
+    meet: data.meet === true || data.meet === 'yes' ? 'yes' : '',
+    source: tag(data.source, 60),
+    medium: tag(data.medium, 60),
+    utmCampaign: tag(data.utmCampaign, 60),
+    utmContent: tag(data.utmContent, 60),
+    page: tag(data.page, 60),
+  };
+  // Timing signal (sent by /vegas: ms from page load to submit). A submission
+  // faster than a person could plausibly read and type is still delivered, never
+  // dropped, because browser autofill can make real people fast. It is flagged in
+  // the subject for a human to judge, and the auto-reply is skipped so the form
+  // can't be used to send mail to addresses a bot supplies.
+  const elapsed = Number(data.t);
+  const tooFast = Number.isFinite(elapsed) && elapsed >= 0 && elapsed < 1500;
+  const campaignLines = Object.entries(campaign).filter(([, v]) => v);
+
   const errors = {};
   if (name.length < 2) errors.name = 'Please enter your name.';
   if (!EMAIL_RE.test(email)) errors.email = 'Please enter a valid email address.';
@@ -86,21 +110,28 @@ export default async function handler(req, res) {
 
   const to = process.env.CONTACT_TO || 'hello@artifactdigital.co';
   const from = process.env.CONTACT_FROM || 'Artifact Digital <hello@artifactdigital.co>';
-  const subject = `New enquiry — ${intent} — ${name}`;
-  const text = `Name: ${name}\nEmail: ${email}\nCompany: ${company || '—'}\nIntent: ${intent}\n\n${message}`;
+  const flag = tooFast ? '[Check: submitted in under 1.5s] ' : '';
+  const subject = flag + (campaign.campaign
+    ? `New ${campaign.campaign} lead${campaign.meet ? ' (wants to meet)' : ''} — ${campaign.interest || intent} — ${name}`
+    : `New enquiry — ${intent} — ${name}`);
+  const text =
+    `Name: ${name}\nEmail: ${email}\nCompany: ${company || '—'}\nIntent: ${intent}\n` +
+    campaignLines.map(([k, v]) => `${k}: ${v}\n`).join('') +
+    `\n${message}`;
   const html = `
     <h2>New enquiry from artifactdigital.co</h2>
     <p><strong>Name:</strong> ${escapeHtml(name)}</p>
     <p><strong>Email:</strong> ${escapeHtml(email)}</p>
     <p><strong>Company:</strong> ${escapeHtml(company) || '—'}</p>
     <p><strong>Intent:</strong> ${escapeHtml(intent)}</p>
+    ${campaignLines.map(([k, v]) => `<p><strong>${escapeHtml(k)}:</strong> ${escapeHtml(v)}</p>`).join('')}
     <p><strong>Message:</strong></p>
     <p>${escapeHtml(message).replace(/\n/g, '<br>')}</p>`;
 
   if (!process.env.RESEND_API_KEY) {
     // No provider configured yet — accept so the flow is testable, but log.
     console.warn('[contact] RESEND_API_KEY not set — submission accepted but not emailed:', {
-      name, email, intent,
+      name, email, intent, ...(campaign.campaign ? { campaign: campaign.campaign, interest: campaign.interest } : {}),
     });
     return res.status(200).json({ ok: true, delivered: false });
   }
@@ -121,7 +152,7 @@ export default async function handler(req, res) {
     }
 
     // Confirmation to the person who submitted — best-effort; never blocks the enquiry.
-    try {
+    if (!tooFast) try {
       const ack = confirmationEmail(name.split(/\s+/)[0] || 'there');
       const r2 = await fetch('https://api.resend.com/emails', {
         method: 'POST',

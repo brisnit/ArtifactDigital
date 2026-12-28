@@ -30,6 +30,10 @@ interface Props {
   robots?: string;
   jsonLd?: Record<string, unknown> | Record<string, unknown>[];
   hideStickyCta?: boolean;
+  /** Site header, footer, sticky CTA and the shared page script. Campaign
+   *  experiences such as /vegas turn this off and bring their own. Default on,
+   *  so every existing page renders exactly as before. */
+  chrome?: boolean;
   /** Path of the LCP image for this route. Preloaded at high priority. */
   preloadImage?: string;
 }
@@ -46,6 +50,7 @@ const {
   robots = 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1',
   jsonLd,
   hideStickyCta = false,
+  chrome = true,
   preloadImage,
 } = Astro.props;
 const socialTitle = ogTitle ?? title;
@@ -105,18 +110,20 @@ const graphs = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
     <slot name="head" />
   </head>
   <body class={bodyClass}>
-    <Header />
+    {chrome && <Header />}
 
     <main id="main">
       <slot />
-      <Footer />
+      {chrome && <Footer />}
     </main>
 
-    {!hideStickyCta && <StickyCta />}
+    {chrome && !hideStickyCta && <StickyCta />}
 
-    <script>
-      import '../scripts/main.js';
-    </script>
+    {chrome && (
+      <script>
+        import '../scripts/main.js';
+      </script>
+    )}
 
     <!-- Analytics: opt-in via src/data/site.ts, nothing loads until enabled -->
     {ANALYTICS.vercel && (

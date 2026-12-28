@@ -1,0 +1,306 @@
+// /vegas — CES 2027 business-development experience.
+//
+// Everything a campaign needs to change lives here: dates, state override,
+// verified contact details, image slots and copy. The page and its script read
+// only from this file, so a future trip is a config edit, not a rebuild of the
+// page.
+//
+// Independent Artifact Digital page. No affiliation with CES or the Consumer
+// Technology Association is implied anywhere: keep it that way.
+
+import { SITE } from './site';
+
+// ---------------------------------------------------------------------------
+// Campaign lifecycle
+// ---------------------------------------------------------------------------
+export type CampaignState = 'before' | 'during' | 'after';
+
+export const CAMPAIGN = {
+  id: 'ces-2027',
+  /** Inclusive dates, evaluated in `timeZone` in the visitor's browser. */
+  start: '2027-01-04',
+  end: '2027-01-09',
+  timeZone: 'America/Los_Angeles',
+  /**
+   * Pin a state for testing or after the event. Leave null to follow the
+   * calendar. A visitor-side override also works without a deploy:
+   * /vegas?campaign=before | during | after
+   */
+  forceState: null as CampaignState | null,
+};
+
+/** State at build time — the no-JS default. The browser recomputes on load. */
+export function stateFor(dateISO: string): CampaignState {
+  if (CAMPAIGN.forceState) return CAMPAIGN.forceState;
+  if (dateISO < CAMPAIGN.start) return 'before';
+  if (dateISO > CAMPAIGN.end) return 'after';
+  return 'during';
+}
+
+// ---------------------------------------------------------------------------
+// Verified contact details only. Every value below already appears on
+// artifactdigital.co (site.ts, capabilities.astro). Fill the empty ones when
+// they exist; the page adapts instead of rendering a dead button.
+// ---------------------------------------------------------------------------
+export const CONTACT = {
+  name: 'Britt Midgette',
+  firstName: 'Britt',
+  lastName: 'Midgette',
+  title: 'Founder',
+  org: 'Artifact Digital',
+  email: SITE.email, // hello@artifactdigital.co
+  phone: '+16195045736', // published on /capabilities as Britt's point of contact
+  phoneDisplay: '619-504-5736',
+  city: 'San Diego',
+  region: 'CA',
+  website: SITE.url,
+  /** Personal LinkedIn. NOT VERIFIED YET — add Britt's /in/ URL to enable "Connect". */
+  linkedinPersonal: '',
+  linkedinCompany: SITE.linkedin,
+  /**
+   * Scheduling link (Cal.com, Calendly, SavvyCal…). None exists yet, so
+   * "Book a 20-minute conversation" opens the inquiry form with a meeting
+   * request pre-selected. Paste a URL here and every booking button links to it.
+   */
+  bookingUrl: '',
+  vcard: '/britt-midgette.vcf',
+};
+
+// ---------------------------------------------------------------------------
+// Image slots. `src: null` renders the built-in art-directed fallback (code-
+// drawn SVG/CSS). Drop a file into /public/images/vegas/ and set `src` to swap
+// it in. Specs for every slot: VEGAS_ART_DIRECTION.md.
+// ---------------------------------------------------------------------------
+export interface Slot {
+  src: string | null;
+  /** Optional mobile crop (portrait). */
+  srcMobile?: string | null;
+  /** Optional responsive candidates, e.g. '/images/vegas/sky-1440.avif 1440w, /images/vegas/sky-2880.avif 2880w'. */
+  srcset?: string;
+  width: number;
+  height: number;
+  alt: string;
+}
+
+export const ASSETS = {
+  heroSky: { src: null, width: 2880, height: 1800, alt: '' } as Slot,
+  heroMountains: { src: null, width: 2880, height: 1800, alt: '' } as Slot,
+  heroSkyline: { src: null, width: 2880, height: 1800, alt: '' } as Slot,
+  heroForeground: { src: null, width: 2880, height: 1800, alt: '' } as Slot,
+  architecture: { src: null, width: 2400, height: 2400, alt: '' } as Slot,
+  sunrise: { src: null, width: 2880, height: 1800, alt: '' } as Slot,
+  /** Temporary: the published portrait from /about. Replace with the CES portrait. */
+  brittPortrait: {
+    src: '/brand_assets/Britt_Midgette.webp',
+    srcMobile: '/brand_assets/Britt_Midgette-480w.webp',
+    width: 853,
+    height: 1137,
+    alt: 'Britt Midgette, founder of Artifact Digital, smiling in a navy blazer',
+  } as Slot,
+  ogImage: { src: '/images/vegas/og-vegas.jpg', width: 1200, height: 630, alt: 'Artifact Digital in Las Vegas — Great technology deserves a great experience.' } as Slot,
+};
+
+// ---------------------------------------------------------------------------
+// Copy
+// ---------------------------------------------------------------------------
+export const HERO = {
+  eyebrow: ['Artifact Digital', 'Las Vegas / January 2027'],
+  lines: ['Great technology', 'deserves a great', 'experience.'],
+  lede: 'We help ambitious companies turn complex technology into digital products people understand, use and love.',
+  detail: {
+    before: 'Heading to Las Vegas · January 4–9, 2027',
+    during: 'In Las Vegas now · through January 9',
+    after: 'Great meeting you in Las Vegas.',
+  } as Record<CampaignState, string>,
+  primary: { before: 'Let’s Grab Coffee', during: 'Let’s Grab Coffee', after: 'Let’s Keep Talking' } as Record<CampaignState, string>,
+};
+
+export const QUESTION = {
+  lines: ['What happens after', 'the technology', 'is invented?'],
+  opener: 'You’ve built something remarkable.',
+  beats: ['Now someone has to discover it.', 'Understand it.', 'Trust it.', 'Use it.', 'And want to come back.'],
+  close: 'That’s where we come in.',
+};
+
+export const BRITT = {
+  heading: 'Hey, I’m Britt.',
+  body: [
+    'I’m the founder of Artifact Digital, a San Diego-based digital product studio.',
+    'I spent eight years leading experience design at Valtech, working with enterprise organizations to solve complex digital challenges.',
+    'Today, I’m bringing that experience together with AI-assisted development to help companies move from an idea to a working product faster.',
+    'I’m particularly interested in meeting people who are building something ambitious and figuring out how to get it into the hands of real people.',
+  ],
+};
+
+export interface Capability { id: string; num: string; title: string; body: string; items: string[] }
+export const CAPABILITIES: Capability[] = [
+  { id: 'strategy', num: '01', title: 'Product Strategy', body: 'We identify the right problems to solve, define the opportunity and create a clear path to market.', items: ['Discovery', 'Customer research', 'Product roadmaps', 'Experience strategy', 'Rapid prototyping'] },
+  { id: 'design', num: '02', title: 'Experience Design', body: 'We make complicated products feel intuitive, accessible and beautifully simple.', items: ['UX and UI design', 'Customer journeys', 'Mobile applications', 'Design systems', 'Accessibility'] },
+  { id: 'software', num: '03', title: 'Software Development', body: 'We build digital products and custom software around the way your business actually works.', items: ['Web applications', 'Mobile applications', 'Customer portals', 'Internal business tools', 'API integrations'] },
+  { id: 'ai', num: '04', title: 'Applied AI', body: 'We help businesses identify where artificial intelligence can make a meaningful difference and build it into their products and operations.', items: ['AI-enabled products', 'Intelligent workflows', 'Automation', 'Predictive experiences', 'AI implementation strategy'] },
+];
+
+// Projects. `relationship` must be accurate: client work, founder-built
+// product, or Artifact venture. Never present prior-agency (Valtech) clients
+// as Artifact clients. Statuses come from the published case studies or from
+// Britt's brief — no invented outcomes, numbers or testimonials.
+export interface Screen { src: string; label: string; alt: string; width: number; height: number }
+export interface Project {
+  id: string;
+  num: string;
+  name: string;
+  tagline: string;
+  relationship: string;
+  status: string;
+  device: 'phone' | 'tablet' | 'browser';
+  /** Accent used for the stage light — drawn from the product's own palette. */
+  tone: string;
+  summary: string;
+  problem: string;
+  solution: string;
+  outcome: string;
+  capabilities: string[];
+  screens: Screen[];
+  caseUrl?: string;
+  liveUrl?: string;
+  /** Shown when there are no approved screens yet. */
+  pendingNote?: string;
+}
+
+export const PROJECTS: Project[] = [
+  {
+    id: 'senior-living',
+    num: '01',
+    // Anonymous, matching the main site's case study, until the client approves being named.
+    name: 'Senior-Living Ministry',
+    tagline: 'A more connected community.',
+    relationship: 'Client work',
+    status: 'Working prototype',
+    device: 'phone',
+    tone: '#c9a46a',
+    summary: 'A mobile experience designed to help older adults engage with daily devotionals, multimedia content, events and their community.',
+    problem: 'Designing for an audience most software ignores: residents aged 70 and over, and staff who aren’t technical.',
+    solution: 'A Scripture-first daily app with an audio Bible and follow-along reading, plus an admin portal that lets staff run content, events and messaging without a developer.',
+    outcome: 'Both products deployed as a working prototype, ready for a pilot.',
+    capabilities: ['iOS and Android applications', 'Accessible experience design', 'Audio experiences', 'Community engagement', 'Content management', 'Administrative tools'],
+    screens: [
+      { src: '/images/vegas/ministry-bible.webp', label: 'Bible', alt: 'Bible screen showing today’s reading plan and progress', width: 194, height: 408 },
+      { src: '/images/vegas/ministry-listen.webp', label: 'Listen', alt: 'Audio Bible player above Genesis chapter 1', width: 194, height: 408 },
+      { src: '/images/vegas/ministry-study.webp', label: 'Study', alt: 'Study Bible screen with the Observe, Interpret, Apply method', width: 193, height: 408 },
+      { src: '/images/vegas/ministry-discover.webp', label: 'Discover', alt: 'Discover screen with a grid of devotional reading plans', width: 194, height: 408 },
+      { src: '/images/vegas/ministry-profile.webp', label: 'Profile', alt: 'Resident profile with reading streak and library', width: 194, height: 408 },
+    ],
+    caseUrl: '/case-senior-living-ministry',
+  },
+  {
+    id: 'bitco',
+    num: '02',
+    name: 'BITCO',
+    tagline: 'Turning trade show conversations into business opportunities.',
+    relationship: 'Client work',
+    status: 'Trade show experience',
+    device: 'tablet',
+    tone: '#ff2d72',
+    summary: 'Trade show technology for BITCO: an interactive iPad giveaway experience, lead capture, the admin tools behind them, a website and supporting creative.',
+    problem: 'Booth conversations end, and the follow-up depends on a stack of business cards.',
+    solution: 'An interactive iPad giveaway experience that draws visitors in and captures their details, a lead capture system and admin tools for the BITCO team, plus the website and creative materials that support the booth.',
+    outcome: 'Designed and developed end to end by Artifact Digital, from the booth experience to the follow-up.',
+    capabilities: ['Trade show technology', 'Interactive iPad experience', 'Lead capture', 'Administrative tools', 'Website', 'Creative materials'],
+    screens: [],
+    pendingNote: 'Approved screens coming soon',
+  },
+  {
+    id: 'fitbritt',
+    num: '03',
+    name: 'FitBritt',
+    tagline: 'A more personal approach to fitness.',
+    relationship: 'Founder-built product',
+    status: 'Progressive web app',
+    device: 'phone',
+    tone: '#ffc9c4',
+    summary: 'A digital product exploring personalized exercise experiences, strength training, consistency and long-term progress.',
+    problem: 'Most fitness apps are built for people who are already consistent.',
+    solution: 'A progressive web app with personalized workouts, exercise demonstrations and progress tracking designed around showing up again tomorrow.',
+    outcome: 'Designed and built by Britt as a founder project — our own proving ground for rapid product development.',
+    capabilities: ['Product strategy', 'Progressive web application', 'Personalized experiences', 'Exercise demonstrations', 'Progress tracking', 'Rapid product development'],
+    screens: [],
+    pendingNote: 'App screens coming soon',
+  },
+  {
+    id: 'artifact-intelligence',
+    num: '04',
+    name: 'Artifact Intelligence',
+    tagline: 'Making learning more personal.',
+    relationship: 'Artifact venture',
+    status: 'Exploration',
+    device: 'browser',
+    tone: '#8fb7ff',
+    summary: 'An exploration of how artificial intelligence can turn learning signals into meaningful next steps for students and organizations.',
+    problem: 'Institutions see learning outcomes too late to change them.',
+    solution: 'An AI layer that reads the signals learning already produces and suggests the next useful step for a student, an instructor or an organization.',
+    outcome: 'An ongoing Artifact exploration, grounded in our predictive learning research.',
+    capabilities: ['Predictive learning', 'Artificial intelligence', 'Product innovation', 'Experience strategy'],
+    screens: [],
+    pendingNote: 'Concept screens coming soon',
+  },
+  {
+    id: 'dropq',
+    num: '05',
+    name: 'DropQ',
+    tagline: 'An operating system for independent sellers.',
+    relationship: 'Client work',
+    status: 'Live',
+    device: 'phone',
+    tone: '#ff7a59',
+    summary: 'Timed product drops for independent sellers — preorder windows, live QR sales, pickup scheduling, inventory and messaging.',
+    problem: 'Independent sellers were running drops through DMs, forms and spreadsheets.',
+    solution: 'One platform for the whole drop: a storefront, preorder windows, QR sales at the table and scheduled pickup.',
+    outcome: 'A live Stripe Connect marketplace in fourteen days. It took its first real payment on July 4.',
+    capabilities: ['Product strategy', 'Experience design', 'Full-stack build', 'Payments'],
+    screens: [
+      { src: '/images/vegas/dropq-store.webp', label: 'Storefront', alt: 'DropQ storefront inviting every kind of seller to run a drop', width: 313, height: 678 },
+      { src: '/images/vegas/dropq-order.webp', label: 'Order', alt: 'DropQ order confirmation with pickup time', width: 313, height: 678 },
+    ],
+    caseUrl: '/case-dropq',
+    liveUrl: 'https://www.drop-q.com',
+  },
+];
+
+export interface Opportunity { id: string; label: string; reply: string; cta: string }
+export const OPPORTUNITIES: Opportunity[] = [
+  { id: 'hardware-app', label: 'We have hardware that needs an app.', reply: 'We design and build the companion app — setup, pairing, controls and the everyday moments that decide whether people keep using the device. iOS, Android or web, with the product strategy to choose.', cta: 'Let’s talk about your app' },
+  { id: 'improve-product', label: 'We need to improve an existing product.', reply: 'We start with a focused product assessment: where people struggle, what they never find, and which changes would matter most. Then we can design and build them with you.', cta: 'Let’s look at your product' },
+  { id: 'prototype', label: 'We have an idea and need a prototype.', reply: 'A product sprint turns the idea into something people can click, test and react to — and a clear plan for what to build first.', cta: 'Let’s explore your idea' },
+  { id: 'us-market', label: 'We’re entering the US market.', reply: 'We’re a US team based in San Diego. We can help design the US-facing experience — the website, onboarding and sales tools that make sense to American customers.', cta: 'Let’s talk about your launch' },
+  { id: 'ai', label: 'We want to integrate AI.', reply: 'We help find where AI makes a real difference in your product or operations, then build it into the workflow with evaluation and guardrails — not a chatbot bolted onto a corner.', cta: 'Let’s talk about AI' },
+  { id: 'custom-software', label: 'We need custom business software.', reply: 'We build software around the way your business actually works: portals, internal tools and integrations with the systems you already run.', cta: 'Let’s talk about your software' },
+  { id: 'product-partner', label: 'We need a digital product partner.', reply: 'We can work as an extension of your team — product strategy, design leadership and engineering — for as long as it’s useful.', cta: 'Let’s talk about working together' },
+  { id: 'partnership', label: 'We’re exploring a strategic partnership.', reply: 'We like partnering with technology companies, hardware makers and agencies that need a senior product and design team they can rely on.', cta: 'Let’s discuss a partnership' },
+];
+
+export const ENGAGEMENTS = [
+  { num: '01', title: 'Product Assessment', ask: 'Already have a product?', body: 'We’ll help identify usability challenges, missed opportunities and the improvements that could make the biggest difference.', interest: 'improve-product' },
+  { num: '02', title: 'Product Sprint', ask: 'Have an idea?', body: 'We’ll help you define the experience, build an interactive prototype and establish a plan for development.', interest: 'prototype' },
+  { num: '03', title: 'Digital Product Partner', ask: 'Need an ongoing team?', body: 'We can provide product strategy, design leadership and software development capabilities as an extension of your organization.', interest: 'product-partner' },
+];
+
+export const INVITE = {
+  heading: {
+    before: ['Let’s build', 'something together.'],
+    during: ['Let’s build', 'something together.'],
+    after: ['Let’s continue', 'the conversation.'],
+  } as Record<CampaignState, string[]>,
+  body: {
+    before: 'I’m in Las Vegas January 4–9 and would love to hear what you’re working on. Let’s grab coffee, compare notes and see where the conversation takes us.',
+    during: 'I’m in Las Vegas through January 9 and would love to hear what you’re working on. Let’s grab coffee, compare notes and see where the conversation takes us.',
+    after: 'Thanks for a great week in Las Vegas. Whether we met or just missed each other, I’d love to hear what you’re working on.',
+  } as Record<CampaignState, string>,
+  book: { before: 'Book a 20-Minute Conversation', during: 'Book a 20-Minute Conversation', after: 'Book a 20-Minute Call' } as Record<CampaignState, string>,
+};
+
+export const SEO = {
+  title: 'Meet Artifact Digital in Las Vegas | CES 2027',
+  description:
+    'Meet Britt Midgette, founder of Artifact Digital, in Las Vegas. Let’s talk about product strategy, experience design, AI and custom software development.',
+  path: '/vegas',
+};
