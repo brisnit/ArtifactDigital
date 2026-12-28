@@ -50,7 +50,6 @@ const invite = $('[data-scrub="invite"]');
 const bar = $('[data-bar]');
 const beats = $$('.v-beat');
 const qClose = $('.v-question__close');
-$$('.v-layer[data-depth]').forEach((el) => el.style.setProperty('--depth', el.dataset.depth));
 
 if (reduceMotion) root.classList.add('no-scrub');
 
@@ -97,7 +96,6 @@ frame();
 
 // Entrance: environment, then type. The CTA is interactive from first paint.
 requestAnimationFrame(() => requestAnimationFrame(() => root.classList.add('v-ready')));
-if (hero) setTimeout(() => hero.classList.add('is-lit'), reduceMotion ? 0 : 700);
 
 // ---------------------------------------------------------------------------
 // Pointer depth on the hero (desktop only)

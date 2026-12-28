@@ -6,12 +6,12 @@
 // Behaviour (parallax, stage, form, analytics): src/scripts/vegas.js
 // Art direction and image specs: VEGAS_ART_DIRECTION.md
 import BaseLayout from '../layouts/BaseLayout.astro';
-import HeroScene from '../components/vegas/HeroScene.astro';
+import VegasSkyline from '../components/vegas/VegasSkyline.astro';
 import CapabilityVisual from '../components/vegas/CapabilityVisual.astro';
 import '../styles/vegas.css';
 import { SITE, orgNode } from '../data/site';
 import {
-  CAMPAIGN, stateFor, CONTACT, ASSETS, HERO, QUESTION, BRITT, CAPABILITIES,
+  CAMPAIGN, stateFor, CONTACT, ASSETS, SKYLINE, HERO, QUESTION, BRITT, CAPABILITIES,
   PROJECTS, OPPORTUNITIES, ENGAGEMENTS, INVITE, SEO, type CampaignState,
 } from '../data/vegas';
 
@@ -68,7 +68,13 @@ const jsonLd = {
 >
   <Fragment slot="head">
     <script is:inline set:html={campaignBoot} />
-    {ASSETS.heroSky.src && <link rel="preload" as="image" href={ASSETS.heroSky.src} imagesrcset={ASSETS.heroSky.srcset} imagesizes="108vw" fetchpriority="high" />}
+    {/* The skyline is the hero's largest paint: fetch the right one before CSS is parsed. */}
+    <link rel="preload" as="image" type="image/avif" media="(orientation: portrait)" fetchpriority="high"
+      imagesrcset={SKYLINE.mobile.widths.map((w) => `${SKYLINE.mobile.base}-${w}.avif ${w}w`).join(', ')}
+      imagesizes={`max(100vw, ${Math.round((SKYLINE.mobile.width / SKYLINE.mobile.height) * 100)}vh)`} />
+    <link rel="preload" as="image" type="image/avif" media="(orientation: landscape)" fetchpriority="high"
+      imagesrcset={SKYLINE.desktop.widths.map((w) => `${SKYLINE.desktop.base}-${w}.avif ${w}w`).join(', ')}
+      imagesizes={`max(100vw, ${Math.round((SKYLINE.desktop.width / SKYLINE.desktop.height) * 100)}vh)`} />
   </Fragment>
 
   <a class="v-skip" href="#contact">Skip to contact</a>
@@ -95,8 +101,8 @@ const jsonLd = {
   <!-- 01 · THE ARRIVAL -->
   <section class="v-hero" id="arrival" aria-labelledby="v-hero-title" data-scrub="hero">
     <div class="v-hero__pin">
-      <HeroScene id="dusk">
-        <div slot="behind" class="v-hero__head">
+      <VegasSkyline variant="hero" />
+        <div class="v-hero__head">
           <p class="v-eyebrow v-hero__eyebrow">
             <span>{HERO.eyebrow[0]}</span><span class="v-eyebrow__rule" aria-hidden="true"></span><span>{HERO.eyebrow[1]}</span>
           </p>
@@ -104,7 +110,6 @@ const jsonLd = {
             {HERO.lines.map((l, i) => <span class="v-line" style={`--i:${i}`}><span>{l}</span></span>)}
           </h1>
         </div>
-      </HeroScene>
 
       <div class="v-hero__base">
         <p class="v-hero__lede">{HERO.lede}</p>
@@ -373,8 +378,8 @@ const jsonLd = {
 
   <!-- 08 · THE INVITATION -->
   <section class="v-invite" id="invite" aria-labelledby="v-invite-title" data-scrub="invite">
-    <div class="v-invite__scene">
-      <HeroScene id="dawn" mode="dawn" />
+    <div class="v-invite__city">
+      <VegasSkyline variant="closing" />
     </div>
     <div class="v-wrap v-invite__inner">
       <div class="v-invite__copy">

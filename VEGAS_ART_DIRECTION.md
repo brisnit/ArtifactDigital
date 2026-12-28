@@ -2,6 +2,40 @@
 
 The CES 2027 page (`/vegas`) ships with procedural, code-drawn art for every scene, so it works today with no generated imagery. Each slot below can be replaced with a generated or photographed image without touching layout code. See "How to replace an image" at the end.
 
+## V2 status: approved skyline art (December 2026)
+
+The hero and the closing band now use the approved Las Vegas skyline art (one landscape image, one portrait image). The procedural hero layers and the sunrise slot (sections 1–5 and 8 below) are superseded and kept only as reference.
+
+| Item | Source | In use |
+|---|---|---|
+| Desktop skyline | `vegas-hero-desktop.png`, 1586 × 992 | Landscape screens. Exported to AVIF and WebP at 800, 1200 and 1586 wide. |
+| Mobile skyline | `vegas-hero-mobile.png`, 862 × 1825 | Portrait screens (phones and portrait tablets). AVIF and WebP at 430, 640 and 862 wide. |
+
+Re-export with `python3 tools/vegas_hero_images.py <desktop.png> <mobile.png>`. Focal points (the Sphere, the seams, the Luxor beam) are set in `SKYLINE` in `src/data/vegas.ts`. If new art moves any landmark, update those numbers.
+
+**How depth works today.** The page stacks the same picture in three masked bands, which move at different rates as you scroll:
+- sky, top to about 46%
+- city, from the ridge line down, plus a thin vertical strip that keeps the Luxor beam in one piece
+- desert floor, below the city lights
+
+The bands only translate and scale uniformly, so buildings never distort. The seams fall in smooth sky and dark desert, where an offset of a few pixels can't be seen. This gives convincing depth for small movements. It can't give true separation, because the mountains move with the buildings.
+
+### Assets for true independent parallax
+
+Render every layer from the same camera and composition as the approved art, at the sizes below, and keep the horizon and landmark positions identical.
+
+| # | Layer | Content | Transparency |
+|---|---|---|---|
+| 1 | Sky plate | Sky gradient and stars only. No mountains, city or Luxor beam. | Opaque |
+| 2 | Mountains | The far ranges and the warm glow on their ridges | Transparent above the ridge |
+| 3 | Skyline | The Strip and its landmarks, including the Luxor beam | Transparent outside the buildings |
+| 4 | City sprawl | The low carpet of lights between the Strip and the desert | Transparent elsewhere |
+| 5 | Foreground | Dark desert floor, the road and the near ridge at bottom left | Transparent above the ridge |
+| 6 | Sphere matte | A white-on-black mask of the Sphere alone, so the glow can follow its exact shape | Greyscale |
+| 7 | Sphere loop (optional) | 4–6 second seamless loop of the Sphere's surface, MP4/WebM, under 1.5 MB | Video |
+
+Sizes: **desktop 3200 × 2000** (also covers retina and 4K) and **mobile 1290 × 2732**. The current desktop art is 1586 px wide and looks slightly soft on large or high-density screens, so a 2× export is worth having even if the layers aren't produced.
+
 ## The idea in one line
 
 **A night drive into Las Vegas that ends at sunrise.** The page opens at dusk in the Mojave with the city lit on the horizon, moves through the facade of a tower whose windows turn into an interface, steps into daylight on paper for the people and the work, and closes at dawn with an invitation.
@@ -9,7 +43,7 @@ The CES 2027 page (`/vegas`) ships with procedural, code-drawn art for every sce
 ## Rules for every image
 
 - **No text, logos or signage** baked into any image. Type is always live HTML.
-- **No CES or CTA marks**, no recognizable casino brands, no real hotel silhouettes that read as a specific property (the Sphere, the Stratosphere, Luxor pyramid, Bellagio fountains). The city is "a desert city at night", not a postcard.
+- **No CES or CTA marks**, and no casino logos or readable signage. Recognizable Las Vegas landmarks (the Luxor, the Eiffel Tower, the High Roller, the Sphere, the Strat) are approved for the skyline as of V2. The superseded procedural briefs below predate that decision.
 - **No people** except Britt's real portrait. No generated likeness of Britt.
 - **Palette:** near-black violet sky (`#06060a` → `#150c1a`), ember horizon (`#8a3a3a` → `#f0b783`), warm sodium windows (`#ffd6a0`), occasional cool windows (`#dfe8ff`), and a restrained brand magenta (`#d6004a` / blush `#f6c9cf`) used only as thin accent light, never as a flood.
 - **Mood:** quiet, cinematic, premium. Think long-lens film still, not neon-cyberpunk. Low contrast in the shadows, highlights held, gentle film grain.
@@ -39,13 +73,13 @@ Parallax: as the visitor scrolls, layers scale up at different rates around a po
 |---|---|---|
 | 1 | `britt-portrait` (real photo) | The single biggest trust signal on the page. The current photo is a webcam-style crop. |
 | 2 | Senior-Living Ministry screens (high-res exports) | Current crops are 194 × 408 and look soft on retina. |
-| 3 | `vegas-hero-skyline` | The hero's focal point; replaces the procedural city. |
-| 4 | `vegas-hero-sky` | Gives the dusk its depth and gradient richness. |
-| 5 | `vegas-hero-mountains` + `vegas-hero-foreground` | Complete the layered set. Can ship with the procedural versions in the meantime. |
+| 3 | 2× skyline exports (3200 × 2000 desktop, 1290 × 2732 mobile) | Sharper hero on large and retina screens. |
+| 4 | Parallax layers 1–6 (see V2 status) | True independent depth. |
+| 5 | — | — |
 | 6 | BITCO, FitBritt, Artifact Intelligence product screens | Those panels currently show "screens coming soon". |
-| 7 | `vegas-sunrise` | The invitation's dawn. Procedural version is acceptable. |
+| 7 | — | The closing band now reuses the skyline with a dawn grade. |
 | 8 | `vegas-architecture` | Optional texture behind the Question section. |
-| 9 | `og-vegas` | A placeholder (a screenshot of the hero) already exists. |
+| 9 | `og-vegas` | Regenerated from the new hero; replace only if a designed card is wanted. |
 
 ---
 

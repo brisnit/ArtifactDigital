@@ -141,73 +141,97 @@ html[data-campaign='after'] [data-state]:not([data-state~='after']) { display: n
 }
 
 /* --------------------------------------------------------------------------
-   Scene (shared by the arrival and the invitation)
+   Skyline (the arrival and the closing band) · see VegasSkyline.astro
    -------------------------------------------------------------------------- */
-.v-scene {
-  --v-far-top: #2a1a2b; --v-far-bottom: #140d17; --v-floor-top: #0d0a0e; --v-floor-bottom: #050406;
-  position: absolute; inset: 0; overflow: hidden; contain: paint;
-}
-.v-layer {
-  --depth: 0;
-  --base: 1;
-  position: absolute; inset: -3% -4% 0 -4%; width: 108%; height: 103%;
-  /* Camera push-in: nearer layers grow faster, so the city opens up as you scroll. */
-  transform: translate3d(calc(var(--mx, 0) * var(--depth) * -26px), calc(var(--my, 0) * var(--depth) * -14px), 0) scale(calc(var(--base) + var(--p, 0) * var(--depth) * 1.1));
-  transform-origin: 50% 72%;
-  will-change: transform;
-}
-.v-layer img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 100%; }
 .v-sky {
-  background:
-    radial-gradient(120% 70% at 50% 100%, rgba(242, 178, 122, 0.55) 0%, rgba(214, 0, 74, 0.18) 32%, rgba(6, 6, 10, 0) 62%),
-    linear-gradient(to bottom, #040408 0%, #07070e 30%, #150c1a 52%, #3a1626 66%, #8a3a3a 76%, #d98a5a 83%, #f0b783 88%);
+  --a: var(--aD); --sx: var(--sxD); --sy: var(--syD); --sd: var(--sdD);
+  --c1: var(--c1D); --c2: var(--c2D); --g1: var(--g1D); --g2: var(--g2D); --bx: var(--bxD);
+  --fy: 0.6;
+  position: absolute; inset: 0; overflow: hidden; container-type: size;
+  /* Fills any area the picture doesn't reach with the art's own edge colours. */
+  background: linear-gradient(to bottom, var(--sky-top) 0%, var(--sky-top) 45%, var(--sky-bottom) 72%);
 }
-.v-stars circle { fill: #fff; }
-.v-stars .tw { animation: v-twinkle 4.6s ease-in-out infinite; }
-.v-stars .tw:nth-child(3n) { animation-delay: -1.7s; }
-.v-stars .tw:nth-child(5n) { animation-delay: -3.1s; }
-@keyframes v-twinkle { 50% { opacity: 0.12; } }
-.v-glow::before {
-  content: ''; position: absolute; left: 50%; top: 70%; width: 78%; height: 30%;
-  transform: translate(-50%, -50%);
-  background: radial-gradient(closest-side, rgba(255, 200, 150, 0.7), rgba(255, 110, 120, 0.26) 50%, transparent);
-  filter: blur(10px); opacity: calc(0.65 + var(--lights, 1) * 0.35);
+@media (orientation: portrait) {
+  .v-sky {
+    --a: var(--aM); --sx: var(--sxM); --sy: var(--syM); --sd: var(--sdM);
+    --c1: var(--c1M); --c2: var(--c2M); --g1: var(--g1M); --g2: var(--g2M); --bx: var(--bxM);
+    --fy: 0.5;
+  }
 }
-.v-beam {
-  position: absolute; left: 51.5%; bottom: 28%; width: 2px; height: 72%;
-  background: linear-gradient(to top, rgba(255, 236, 214, 0.55), rgba(255, 236, 214, 0));
-  filter: blur(0.6px); transform-origin: bottom; opacity: 0.55;
+/* Cover the frame, but never crop more than ~3% per side (keeps Luxor and the Strat). */
+.v-sky__stage {
+  --w: max(100cqw, min(100cqh * var(--a), 106cqw));
+  --h: calc(var(--w) / var(--a));
+  position: absolute; width: var(--w); height: var(--h);
+  left: calc((100cqw - var(--w)) / 2); top: calc((100cqh - var(--h)) * var(--fy));
+  transform-origin: 50% 62%;
 }
-.v-beam::after { content: ''; position: absolute; inset: 0 -14px; background: linear-gradient(to top, rgba(255, 210, 170, 0.14), transparent); filter: blur(10px); }
-.v-city__mass path, .v-city__mass rect { fill: #08070b; }
-.v-city__lights path { opacity: calc(0.3 + var(--lights, 1) * 0.6); }
-.v-city__pod { fill: var(--blush); opacity: 0.9; }
-.v-city__accent rect { fill: var(--accent); opacity: calc(0.35 + var(--lights, 1) * 0.55); }
-.v-city__beacons circle { fill: #ff3b3b; animation: v-blink 2.4s steps(1, end) infinite; }
-.v-city__beacons circle:nth-child(2n) { animation-delay: -1.2s; }
-@keyframes v-blink { 50% { opacity: 0.15; } }
-.v-near path { fill: #0a080c; }
-.v-haze { background: linear-gradient(to bottom, transparent 58%, rgba(240, 150, 110, 0.09) 70%, transparent 82%); }
-.v-floor .v-road-line { stroke: rgba(255, 220, 180, 0.35); stroke-width: 1.4; stroke-dasharray: 14 18; fill: none; }
-.v-trail { fill: none; stroke-width: 1.4; stroke-linecap: round; stroke-dasharray: 70 176; opacity: 0.55; filter: blur(0.6px); }
-.v-trail--in { stroke: rgba(255, 240, 220, 0.7); animation: v-trail-in 5.5s linear infinite; }
-.v-trail--out { stroke: rgba(255, 60, 90, 0.85); animation: v-trail-out 7s linear infinite; }
-@keyframes v-trail-in { from { stroke-dashoffset: 0; } to { stroke-dashoffset: 246; } }
-@keyframes v-trail-out { from { stroke-dashoffset: 246; } to { stroke-dashoffset: 0; } }
-.v-ridge-slot { pointer-events: none; inset: 0; width: 100%; height: 100%; transform: translate3d(0, calc(var(--p, 0) * -18vh), 0); transform-origin: 50% 0; }
-.v-floor .v-road-line { opacity: 0.8; }
+/* A slow, almost imperceptible camera drift. */
+.v-sky__cam { position: absolute; inset: 0; transform-origin: var(--sx) 62%; animation: v-cam 28s ease-in-out infinite alternate; }
+@keyframes v-cam { to { transform: scale(1.022) translate3d(-0.5%, -0.35%, 0); } }
 
-/* Dawn variant (the invitation) */
-.v-scene--dawn { --v-far-top: #4a2a35; --v-far-bottom: #22141c; --v-floor-top: #120c10; --v-floor-bottom: #070507; transform: none; }
-.v-scene--dawn .v-sky {
-  background:
-    radial-gradient(90% 60% at 50% 96%, rgba(255, 214, 168, calc(var(--dawn, 0) * 0.95)) 0%, rgba(255, 140, 120, calc(var(--dawn, 0) * 0.4)) 35%, transparent 65%),
-    linear-gradient(to bottom, #05050a 0%, #0a0a14 30%, #1c1020 52%, #3e1a2a 66%, #7a3438 77%, #b8604a 85%, #e3a070 90%);
+/* Three bands of the same picture. Uniform translate and scale only, so nothing distorts. */
+.v-sky__band { position: absolute; inset: 0; transform-origin: 50% 64%; }
+.v-sky__band img { display: block; width: 100%; height: 100%; }
+.v-sky__band--city {
+  /* Sky-to-city seam in smooth sky, plus a vertical strip that keeps the Luxor beam in one piece. */
+  -webkit-mask-image: linear-gradient(to bottom, transparent var(--c1), #000 var(--c2)), linear-gradient(to right, transparent calc(var(--bx) - 1.4%), #000 calc(var(--bx) - 0.7%), #000 calc(var(--bx) + 0.7%), transparent calc(var(--bx) + 1.4%));
+          mask-image: linear-gradient(to bottom, transparent var(--c1), #000 var(--c2)), linear-gradient(to right, transparent calc(var(--bx) - 1.4%), #000 calc(var(--bx) - 0.7%), #000 calc(var(--bx) + 0.7%), transparent calc(var(--bx) + 1.4%));
 }
-.v-scene--dawn .v-stars { opacity: calc(1 - var(--dawn, 0) * 0.9); }
-.v-scene--dawn .v-city__lights path { opacity: calc(0.9 - var(--dawn, 0) * 0.55); }
-.v-scene--dawn .v-beam, .v-scene--dawn .v-trail { display: none; }
-.v-scene--dawn .v-glow::before { background: radial-gradient(closest-side, rgba(255, 220, 180, 0.7), rgba(255, 140, 110, 0.25) 55%, transparent); opacity: calc(0.4 + var(--dawn, 0) * 0.6); top: 72%; }
+.v-sky__band--ground {
+  -webkit-mask-image: linear-gradient(to bottom, transparent var(--g1), #000 var(--g2));
+          mask-image: linear-gradient(to bottom, transparent var(--g1), #000 var(--g2));
+}
+
+/* The Sphere breathes. */
+.v-sky__sphere {
+  position: absolute; left: var(--sx); top: var(--sy); width: calc(var(--sd) * 2.6); aspect-ratio: 1;
+  border-radius: 50%; pointer-events: none; mix-blend-mode: screen; opacity: 0.6;
+  background: radial-gradient(closest-side, rgba(255, 80, 190, 0.6), rgba(255, 45, 150, 0.22) 45%, rgba(255, 45, 150, 0) 100%);
+  transform: translate(-50%, -50%);
+  animation: v-breathe 5.6s ease-in-out infinite;
+}
+@keyframes v-breathe {
+  0%, 100% { opacity: 0.32; transform: translate(-50%, -50%) scale(0.94); }
+  50% { opacity: 0.85; transform: translate(-50%, -50%) scale(1.06); }
+}
+
+/* Faint stars in the upper sky. */
+.v-sky__stars { position: absolute; left: 0; right: 0; top: 0; height: 46%; -webkit-mask-image: linear-gradient(#000 35%, transparent); mask-image: linear-gradient(#000 35%, transparent); }
+.v-sky__stars span { position: absolute; width: var(--s); height: var(--s); border-radius: 50%; background: #fff; opacity: var(--o); }
+.v-sky__stars .tw { animation: v-twinkle 5.2s ease-in-out infinite; animation-delay: var(--d); }
+@keyframes v-twinkle { 50% { opacity: calc(var(--o) * 0.2); } }
+
+/* Warm motes drifting up through the city light. */
+.v-sky__motes { position: absolute; inset: 0; pointer-events: none; }
+.v-sky__motes span { position: absolute; width: var(--s); height: var(--s); border-radius: 50%; opacity: 0; animation: v-mote var(--dur) linear infinite; animation-delay: var(--delay); }
+.v-sky__motes .is-warm { background: #ffd6a8; box-shadow: 0 0 6px 1px rgba(255, 190, 130, 0.7); }
+.v-sky__motes .is-pink { background: #ff8fcb; box-shadow: 0 0 6px 1px rgba(255, 90, 170, 0.7); }
+@keyframes v-mote {
+  0% { opacity: 0; transform: translate3d(0, 0, 0); }
+  18% { opacity: 0.45; }
+  75% { opacity: 0.3; }
+  100% { opacity: 0; transform: translate3d(var(--drift), -36vh, 0); }
+}
+.v-sky__shade { position: absolute; inset: 0; pointer-events: none; }
+
+/* Arrival: settle in, then a scroll-driven push-in with depth. */
+.v-sky--hero .v-sky__stage { animation: v-sky-in 2.6s var(--v-ease) both; }
+@keyframes v-sky-in { from { transform: scale(1.06); } }
+.v-sky--hero .v-sky__band {
+  transform:
+    translate3d(calc(var(--mx, 0) * var(--k) * -14px), calc(var(--p, 0) * var(--ty) + var(--my, 0) * var(--k) * -8px), 0)
+    scale(calc(1 + var(--p, 0) * var(--sc)));
+}
+.v-sky__band--sky { --k: 0.3; --ty: -3%; --sc: 0.04; }
+.v-sky__band--city { --k: 0.6; --ty: -6%; --sc: 0.09; }
+.v-sky__band--ground { --k: 1; --ty: -12%; --sc: 0.18; }
+.v-sky--hero .v-sky__motes { transform: translate3d(0, calc(var(--p, 0) * -22vh), 0); }
+/* Exit: the night closes in from below as the city rises, handing off to the next section. */
+.v-sky--hero .v-sky__shade {
+  background: linear-gradient(to top, var(--v-black) 0%, rgba(6, 6, 10, 0.92) 20%, rgba(6, 6, 10, 0) 60%);
+  opacity: calc(var(--p, 0) * 1.3 - 0.1);
+}
 
 /* Grain on cinematic scenes */
 .v-hero__pin::after, .v-invite::after {
@@ -219,37 +243,38 @@ html[data-campaign='after'] [data-state]:not([data-state~='after']) { display: n
    01 · Arrival
    -------------------------------------------------------------------------- */
 .v-hero { position: relative; height: 165svh; }
-.v-hero__pin { position: sticky; top: 0; height: 100svh; min-height: 560px; overflow: hidden; isolation: isolate; }
+.v-hero__pin { position: sticky; top: 0; height: 100svh; min-height: 560px; overflow: hidden; isolation: isolate; background: #0b0212; }
 .v-hero__head {
-  position: absolute; left: 0; right: 0; top: calc(5% + 76px);
+  position: absolute; z-index: 4; left: 0; right: 0; top: calc(5% + 76px);
   padding: 0 var(--v-pad);
   opacity: calc(1 - var(--p, 0) * 2.4);
+  transform: translate3d(0, calc(var(--p, 0) * -14vh), 0);
 }
 .v-eyebrow { display: flex; align-items: center; gap: 0.9rem; margin: 0 0 clamp(1rem, 2.4vw, 1.8rem); font: 500 clamp(0.7rem, 1vw, 0.8rem)/1 var(--v-body); letter-spacing: 0.26em; text-transform: uppercase; color: rgba(255, 255, 255, 0.78); }
 .v-eyebrow__rule { width: 42px; height: 1px; background: var(--accent); }
 .v-hero__title {
   margin: 0; max-width: 15ch;
-  font: 700 clamp(3rem, 7.4vw, 8rem)/0.9 var(--v-display); letter-spacing: -0.055em;
-  text-shadow: 0 2px 40px rgba(0, 0, 0, 0.35);
+  font: 700 clamp(3rem, min(7.4vw, 12.5vh), 8rem)/0.9 var(--v-display); letter-spacing: -0.055em;
+  text-shadow: 0 2px 30px rgba(11, 2, 18, 0.55);
 }
 .v-line { display: block; overflow: hidden; padding-bottom: 0.06em; margin-bottom: -0.06em; }
 .v-line > span { display: inline-block; }
 .v-line:nth-child(3) > span { background: linear-gradient(100deg, #fff 30%, var(--blush) 75%, #ffe3c6); -webkit-background-clip: text; background-clip: text; color: transparent; }
+/* Copy sits on the dark desert below the city lights; one row on desktop keeps it low. */
 .v-hero__base {
   position: absolute; z-index: 5; left: 0; right: 0; bottom: 0;
-  padding-top: 18vh;
-  background: linear-gradient(to top, rgba(5, 4, 6, 0.82) 0%, rgba(5, 4, 6, 0.55) 45%, transparent);
-  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 1.5rem 3rem;
-  padding: 0 var(--v-pad) calc(clamp(1.75rem, 5vh, 3.5rem) + var(--v-safe-b));
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'lede actions' 'detail actions'; align-items: end; gap: 0.9rem 3rem;
+  padding: 3rem var(--v-pad) calc(clamp(1.5rem, 4.5vh, 3rem) + var(--v-safe-b));
+  background: linear-gradient(to top, rgba(2, 1, 2, 0.75), rgba(2, 1, 2, 0));
   opacity: calc(1 - var(--p, 0) * 2.2);
 }
-.v-hero__lede { grid-column: 1 / -1; max-width: 36ch; margin: 0; font-size: clamp(1.05rem, 1.5vw, 1.3rem); line-height: 1.5; color: rgba(255, 255, 255, 0.88); }
-.v-hero__actions { display: flex; flex-wrap: wrap; gap: 0.75rem; }
-.v-hero__detail { display: flex; align-items: center; gap: 0.6rem; margin: 0; font-size: 0.9rem; color: rgba(255, 255, 255, 0.75); justify-self: end; }
+.v-hero__lede { grid-area: lede; max-width: 40ch; margin: 0; font-size: clamp(1.02rem, 1.35vw, 1.22rem); line-height: 1.5; color: rgba(255, 255, 255, 0.9); text-shadow: 0 1px 14px rgba(0, 0, 0, 0.6); }
+.v-hero__actions { grid-area: actions; display: flex; flex-wrap: wrap; gap: 0.75rem; justify-content: flex-end; }
+.v-hero__detail { grid-area: detail; display: flex; align-items: center; gap: 0.6rem; margin: 0; font-size: 0.88rem; color: rgba(255, 255, 255, 0.72); }
 .v-live { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 0 rgba(255, 45, 114, 0.6); animation: v-pulse 2.2s infinite; }
 @keyframes v-pulse { 70% { box-shadow: 0 0 0 10px rgba(255, 45, 114, 0); } 100% { box-shadow: 0 0 0 0 rgba(255, 45, 114, 0); } }
 .v-scroll {
-  position: absolute; z-index: 5; right: var(--v-pad); top: 50%; transform: translateY(-50%);
+  position: absolute; z-index: 5; right: var(--v-pad); top: 38%; transform: translateY(-50%);
   display: flex; flex-direction: column; align-items: center; gap: 0.8rem; padding: 0.5rem;
   color: rgba(255, 255, 255, 0.7); text-decoration: none; font-size: 0.68rem; letter-spacing: 0.3em; text-transform: uppercase;
   opacity: calc(1 - var(--p, 0) * 3);
@@ -260,42 +285,39 @@ html[data-campaign='after'] [data-state]:not([data-state~='after']) { display: n
 @keyframes v-scrollcue { from { transform: translateY(-24px); } to { transform: translateY(66px); } }
 .v-scroll:hover { color: #fff; }
 
-/* Entrance: environment first, then type. CTA readable within ~0.5s. */
-.js .v-hero .v-layer { opacity: 0; translate: 0 3%; transition: opacity 1.6s var(--v-ease), translate 2.2s var(--v-ease); }
-.js .v-hero .v-sky { opacity: 1; translate: none; transition: none; } /* future LCP image: never hidden */
-.js .v-hero .v-ridge-slot { opacity: 1; translate: none; }
-/* The headline is the LCP element: it paints at full opacity on first frame and
-   only rises into place, so the reveal never delays LCP. Pure CSS, no JS gate. */
+/* Entrance. The headline and copy are the LCP candidates: they paint at full
+   opacity on the first frame and only rise into place. Pure CSS, no JS gate. */
 .v-hero .v-line { overflow: visible; }
-.v-hero .v-line > span { animation: v-rise 1.2s var(--v-ease) both; animation-delay: calc(var(--i) * 0.08s); }
+.v-hero .v-line > span { animation: v-rise 1.2s var(--v-ease) both; animation-delay: calc(0.2s + var(--i) * 0.08s); }
 @keyframes v-rise { from { transform: translate3d(0, 0.32em, 0); } }
 .v-hero .v-eyebrow, .v-hero__base > * { animation: v-rise-sm 0.9s var(--v-ease) both; }
 @keyframes v-rise-sm { from { transform: translate3d(0, 14px, 0); } }
-.v-ready .v-hero .v-layer { opacity: 1; translate: none; }
-.v-ready .v-hero .v-stars { transition-delay: 0.2s; }
-.v-ready .v-hero .v-far { transition-delay: 0.1s; }
-.v-ready .v-hero .v-city { transition-delay: 0.25s; }
-.v-ready .v-hero .v-floor { transition-delay: 0.05s; }
-.v-hero__lede { animation-delay: 0.12s; }
-.v-hero__actions { animation-delay: 0.2s; }
-.v-hero__detail { animation-delay: 0.3s; }
-.v-hero .v-city__lights path { transition: opacity 1.2s; }
-.js .v-hero:not(.is-lit) .v-city__lights path { opacity: 0.15; }
+.v-hero__lede { animation-delay: 0.3s; }
+.v-hero__actions { animation-delay: 0.38s; }
+.v-hero__detail { animation-delay: 0.46s; }
 
+@media (max-width: 900px) and (orientation: landscape) {
+  .v-hero__base { grid-template-columns: 1fr; grid-template-areas: 'lede' 'actions' 'detail'; }
+  .v-hero__actions { justify-content: flex-start; }
+}
+/* Phones and portrait tablets: headline in the sky, copy on the desert floor. */
+@media (orientation: portrait) {
+  .v-hero__base { grid-template-columns: 1fr; grid-template-areas: 'lede' 'actions' 'detail'; gap: 1rem; }
+  .v-hero__actions { justify-content: flex-start; }
+}
 @media (max-width: 760px) {
   .v-hero { height: 150svh; }
-  .v-hero__head { top: calc(var(--v-safe-t) + 96px); }
-  .v-hero__eyebrow { font-size: 0.66rem; letter-spacing: 0.2em; }
+  .v-hero__head { top: calc(var(--v-safe-t) + 92px); }
+  .v-hero__eyebrow { font-size: 0.66rem; letter-spacing: 0.2em; margin-bottom: 0.9rem; }
   .v-hero__eyebrow .v-eyebrow__rule, .v-hero__eyebrow > span:first-child { display: none; }
-  .v-hero .v-city, .v-hero .v-glow { --base: 0.8; }
-  .v-hero .v-city { transform-origin: 50% 74%; }
-  .v-hero__title { font-size: clamp(2.9rem, 13.6vw, 4.6rem); }
-  .v-hero__base { grid-template-columns: 1fr; gap: 1.1rem; }
-  .v-hero__actions .v-btn { flex: 1 1 auto; }
-  .v-hero__detail { justify-self: start; }
+  .v-hero__title { font-size: clamp(2.4rem, min(13.4vw, 6.2svh), 4.6rem); }
+  .v-hero__base { gap: 0.95rem; padding-top: 2rem; }
+  .v-hero__lede { font-size: 1rem; max-width: 34ch; }
+  .v-hero__actions { flex-wrap: nowrap; gap: 0.6rem; }
+  .v-hero__actions .v-btn { flex: 1 1 auto; min-width: 0; padding-left: 0.9rem; padding-right: 0.9rem; font-size: 0.92rem; white-space: nowrap; }
   .v-scroll { display: none; }
 }
-@media (max-height: 640px) and (max-width: 760px) {
+@media (max-width: 760px) and (max-height: 640px) {
   .v-hero__lede { display: none; }
 }
 
@@ -603,10 +625,28 @@ html:not(.js) .v-stage__nav { display: none; }
 /* --------------------------------------------------------------------------
    08 · Invitation
    -------------------------------------------------------------------------- */
-.v-invite { position: relative; overflow: hidden; isolation: isolate; padding: clamp(8rem, 18vw, 14rem) 0 clamp(4rem, 8vw, 6rem); }
-.v-invite__scene { position: absolute; inset: 0; z-index: -1; }
-.v-invite__scene .v-scene { --p: 0; }
-.v-invite__scene::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, var(--v-black) 0%, rgba(6, 6, 10, 0.2) 22%, rgba(6, 6, 10, 0.1) 50%, rgba(6, 6, 10, 0.82) 100%), linear-gradient(90deg, rgba(6, 6, 10, 0.7) 0%, rgba(6, 6, 10, 0.35) 45%, transparent 70%); }
+.v-invite {
+  --band: clamp(380px, 52vw, 780px);
+  position: relative; overflow: hidden; isolation: isolate; background: var(--v-black);
+  /* Room below the content for the skyline to sit, unobstructed, as the page's last image. */
+  padding: clamp(7rem, 14vw, 11rem) 0 calc(var(--band) * 0.64);
+}
+/* Closing band: the same city at first light. */
+.v-invite__city {
+  position: absolute; left: 0; right: 0; bottom: 0; height: var(--band); z-index: -1;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 34%); mask-image: linear-gradient(to bottom, transparent 0%, #000 34%);
+}
+.v-sky--closing { --fy: 0.9; }
+@media (orientation: portrait) { .v-sky--closing { --fy: 0.64; } }
+.v-sky--closing .v-sky__band--sky { transform: translate3d(0, calc((1 - var(--dawn, 0)) * 1.5%), 0); }
+.v-sky--closing .v-sky__band--city { transform: translate3d(0, calc((1 - var(--dawn, 0)) * 4%), 0); }
+.v-sky--closing .v-sky__band--ground { transform: translate3d(0, calc((1 - var(--dawn, 0)) * 8%), 0); }
+.v-sky--closing .v-sky__stars { opacity: calc(1 - var(--dawn, 0) * 0.7); }
+.v-sky--closing .v-sky__shade {
+  background:
+    radial-gradient(70% 46% at 50% 56%, rgba(255, 176, 128, calc(var(--dawn, 0) * 0.42)), rgba(255, 120, 140, calc(var(--dawn, 0) * 0.12)) 45%, transparent 75%),
+    linear-gradient(to top, rgba(6, 6, 10, 0.55), transparent 30%);
+}
 .v-invite__inner { position: relative; z-index: 7; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); gap: clamp(2.5rem, 6vw, 6rem); align-items: end; }
 .v-invite__title { margin: 0 0 1.5rem; font: 700 clamp(3rem, 8vw, 7.6rem)/0.9 var(--v-display); letter-spacing: -0.055em; text-shadow: 0 2px 40px rgba(0, 0, 0, 0.4); }
 .v-invite__line { display: block; }
@@ -653,6 +693,7 @@ html:not(.js) .v-stage__nav { display: none; }
 .v-done h4 { margin: 0 0 0.6rem; font: 700 1.6rem/1.1 var(--v-display); letter-spacing: -0.03em; }
 .v-done p { margin: 0 0 1rem; color: var(--v-mute); line-height: 1.55; }
 @media (max-width: 900px) { .v-invite__inner { grid-template-columns: 1fr; } }
+@media (max-width: 760px) { .v-invite { --band: 380px; padding-bottom: 250px; } }
 
 /* Footer */
 .v-foot { background: var(--v-black); border-top: 1px solid var(--v-line); padding: 2.5rem 0 calc(2.5rem + 84px + var(--v-safe-b)); font-size: 0.88rem; color: var(--v-mute); }
@@ -691,7 +732,9 @@ html:not(.js) .v-stage__nav { display: none; }
    -------------------------------------------------------------------------- */
 @media (prefers-reduced-motion: reduce) {
   .v-page *, .v-page *::before, .v-page *::after { animation: none !important; transition-duration: 0.01ms !important; transition-delay: 0s !important; }
-  .v-layer, .v-scene, .v-britt__giant, .v-britt__mask img, .v-facade__plane { transform: none !important; }
+  .v-sky__stage, .v-sky__cam, .v-sky__band, .v-sky__motes, .v-hero__head, .v-britt__giant, .v-britt__mask img, .v-facade__plane { transform: none !important; }
+  .v-sky__sphere { transform: translate(-50%, -50%) !important; }
+  .v-sky__motes { display: none; }
   .v-britt__mask { clip-path: none; }
   .v-hero { height: auto; }
   .v-hero__pin { position: relative; }

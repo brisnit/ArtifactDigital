@@ -82,13 +82,41 @@ export interface Slot {
   alt: string;
 }
 
+/**
+ * The approved Las Vegas skyline art (CES 2027 creative direction, V2).
+ * Exported by tools/vegas_hero_images.py into public/images/vegas/hero/.
+ * Focal values are measured from the source art, as fractions of its size, so
+ * the Sphere glow and the parallax bands line up with the picture.
+ */
+export const SKYLINE = {
+  desktop: {
+    base: '/images/vegas/hero/skyline-desktop',
+    widths: [800, 1200, 1586],
+    width: 1586,
+    height: 992,
+    sphere: { x: 0.621, y: 0.645, d: 0.095 },
+    /** Sky/city seam (the city layer fades in between these) and city/ground seam. */
+    cityBand: [0.40, 0.46],
+    groundBand: [0.76, 0.84],
+    beamX: 0.095,
+  },
+  mobile: {
+    base: '/images/vegas/hero/skyline-mobile',
+    widths: [430, 640, 862],
+    width: 862,
+    height: 1825,
+    sphere: { x: 0.652, y: 0.596, d: 0.167 },
+    cityBand: [0.43, 0.49],
+    groundBand: [0.655, 0.72],
+    beamX: 0.077,
+  },
+  /** Edge colours of the art, used to fill any area the picture doesn't cover. */
+  skyColor: '#0b0212',
+  groundColor: '#020102',
+};
+
 export const ASSETS = {
-  heroSky: { src: null, width: 2880, height: 1800, alt: '' } as Slot,
-  heroMountains: { src: null, width: 2880, height: 1800, alt: '' } as Slot,
-  heroSkyline: { src: null, width: 2880, height: 1800, alt: '' } as Slot,
-  heroForeground: { src: null, width: 2880, height: 1800, alt: '' } as Slot,
   architecture: { src: null, width: 2400, height: 2400, alt: '' } as Slot,
-  sunrise: { src: null, width: 2880, height: 1800, alt: '' } as Slot,
   /** Temporary: the published portrait from /about. Replace with the CES portrait. */
   brittPortrait: {
     src: '/brand_assets/Britt_Midgette.webp',
