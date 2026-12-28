@@ -18,8 +18,12 @@
   --v-warm: #f2b27a;
   --v-display: 'Space Grotesk Variable', 'Space Grotesk', system-ui, sans-serif;
   --v-body: 'DM Sans Variable', 'DM Sans', system-ui, sans-serif;
+  /* One easing family and three durations for every transition on the page. */
   --v-ease: cubic-bezier(0.22, 1, 0.36, 1);
   --v-ease-io: cubic-bezier(0.65, 0, 0.35, 1);
+  --v-t1: 0.22s;
+  --v-t2: 0.45s;
+  --v-t3: 0.9s;
   --v-pad: clamp(1.25rem, 4vw, 4rem);
   --v-safe-b: env(safe-area-inset-bottom, 0px);
   --v-safe-t: env(safe-area-inset-top, 0px);
@@ -74,6 +78,32 @@ html[data-campaign='after'] [data-state]:not([data-state~='after']) { display: n
 .v-btn--ink { background: var(--v-paper-ink); color: #fff; }
 .v-btn--ink:hover { background: var(--accent-strong); }
 .v-btn--sm { min-height: 40px; padding: 0 1.1rem; font-size: 0.9rem; }
+
+/* Refined buttons (hero and top bar). On precise pointers: a spring-damped pull
+   toward the cursor, the label leading slightly, and a soft light that follows
+   the pointer across the surface. vegas-fx.js drives the variables. */
+.v-fx {
+  --lx: 50%; --ly: 50%; --ix: 0px; --iy: 0px; --ax: 0px;
+  position: relative; isolation: isolate; overflow: hidden;
+  transition: background-color var(--v-t1) var(--v-ease), color var(--v-t1) var(--v-ease), border-color var(--v-t1) var(--v-ease), box-shadow var(--v-t2) var(--v-ease);
+}
+.v-fx::after {
+  content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+  background: radial-gradient(130px circle at var(--lx) var(--ly), rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0) 70%);
+  opacity: 0; transition: opacity var(--v-t2) var(--v-ease);
+}
+.v-fx > span, .v-fx > svg { transform: translate3d(calc(var(--ix) + var(--ax)), var(--iy), 0); }
+.v-fx > span { display: inline-block; }
+.v-fx:active { transform: translate3d(var(--mx), var(--my), 0) scale(0.97); transition: transform var(--v-t1) var(--v-ease); }
+@media (hover: hover) and (pointer: fine) {
+  .v-fx:hover::after { opacity: 1; }
+  .v-fx:hover > svg { --ax: 3px; }
+  .v-fx.v-btn--accent:hover { background: var(--accent-strong); box-shadow: 0 16px 50px rgba(255, 45, 114, 0.42), inset 0 0 0 1px rgba(255, 255, 255, 0.14); }
+  .v-fx.v-btn--ghost:hover { background: rgba(255, 255, 255, 0.1); color: #fff; border-color: rgba(255, 255, 255, 0.6); }
+  .v-fx.v-btn--ghost::after { background: radial-gradient(130px circle at var(--lx) var(--ly), rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0) 70%); }
+}
+.v-fx:hover svg { transform: translate3d(calc(var(--ix) + var(--ax)), var(--iy), 0); }
+@media (hover: hover) and (pointer: fine) { .v-fx > span, .v-fx > svg { transition: transform var(--v-t2) var(--v-ease); } }
 .v-btn--lg { min-height: 60px; padding: 0 2rem; font-size: 1.08rem; }
 
 .v-link {
@@ -142,21 +172,19 @@ html[data-campaign='after'] [data-state]:not([data-state~='after']) { display: n
 
 /* --------------------------------------------------------------------------
    Skyline (the arrival and the closing band) · see VegasSkyline.astro
+   Depth layers, far to near. In the hero, vegas-camera.js sets each layer's
+   transform; here they rest exactly on top of each other, so without script
+   (or with reduced motion) the scene is simply the approved picture.
    -------------------------------------------------------------------------- */
 .v-sky {
-  --a: var(--aD); --sx: var(--sxD); --sy: var(--syD); --sd: var(--sdD);
-  --c1: var(--c1D); --c2: var(--c2D); --g1: var(--g1D); --g2: var(--g2D); --bx: var(--bxD);
+  --a: var(--aD); --sx: var(--sxD); --sy: var(--syD); --sd: var(--sdD); --g1: var(--g1D); --g2: var(--g2D);
   --fy: 0.6;
   position: absolute; inset: 0; overflow: hidden; container-type: size;
   /* Fills any area the picture doesn't reach with the art's own edge colours. */
   background: linear-gradient(to bottom, var(--sky-top) 0%, var(--sky-top) 45%, var(--sky-bottom) 72%);
 }
 @media (orientation: portrait) {
-  .v-sky {
-    --a: var(--aM); --sx: var(--sxM); --sy: var(--syM); --sd: var(--sdM);
-    --c1: var(--c1M); --c2: var(--c2M); --g1: var(--g1M); --g2: var(--g2M); --bx: var(--bxM);
-    --fy: 0.5;
-  }
+  .v-sky { --a: var(--aM); --sx: var(--sxM); --sy: var(--syM); --sd: var(--sdM); --g1: var(--g1M); --g2: var(--g2M); --fy: 0.5; }
 }
 /* Cover the frame, but never crop more than ~3% per side (keeps Luxor and the Strat). */
 .v-sky__stage {
@@ -164,37 +192,29 @@ html[data-campaign='after'] [data-state]:not([data-state~='after']) { display: n
   --h: calc(var(--w) / var(--a));
   position: absolute; width: var(--w); height: var(--h);
   left: calc((100cqw - var(--w)) / 2); top: calc((100cqh - var(--h)) * var(--fy));
-  transform-origin: 50% 62%;
+  transform-origin: var(--sx) var(--sy);
 }
 /* A slow, almost imperceptible camera drift. */
-.v-sky__cam { position: absolute; inset: 0; transform-origin: var(--sx) 62%; animation: v-cam 28s ease-in-out infinite alternate; }
-@keyframes v-cam { to { transform: scale(1.022) translate3d(-0.5%, -0.35%, 0); } }
+.v-sky__cam { position: absolute; inset: 0; transform-origin: var(--sx) var(--sy); animation: v-cam 28s ease-in-out infinite alternate; }
+@keyframes v-cam { to { transform: scale(1.018) translate3d(-0.4%, -0.25%, 0); } }
 
-/* Three bands of the same picture. Uniform translate and scale only, so nothing distorts. */
-.v-sky__band { position: absolute; inset: 0; transform-origin: 50% 64%; }
-.v-sky__band img { display: block; width: 100%; height: 100%; }
-.v-sky__band--city {
-  /* Sky-to-city seam in smooth sky, plus a vertical strip that keeps the Luxor beam in one piece. */
-  -webkit-mask-image: linear-gradient(to bottom, transparent var(--c1), #000 var(--c2)), linear-gradient(to right, transparent calc(var(--bx) - 1.4%), #000 calc(var(--bx) - 0.7%), #000 calc(var(--bx) + 0.7%), transparent calc(var(--bx) + 1.4%));
-          mask-image: linear-gradient(to bottom, transparent var(--c1), #000 var(--c2)), linear-gradient(to right, transparent calc(var(--bx) - 1.4%), #000 calc(var(--bx) - 0.7%), #000 calc(var(--bx) + 0.7%), transparent calc(var(--bx) + 1.4%));
-}
-.v-sky__band--ground {
+/* Every layer scales about the Sphere: the camera travels toward it. */
+.v-sky__layer { position: absolute; inset: 0; transform-origin: var(--sx) var(--sy); }
+.v-sky__layer img { display: block; width: 100%; height: 100%; }
+.v-sky--hero .v-sky__layer { will-change: transform; backface-visibility: hidden; }
+/* The desert floor: the near layer again, below the city lights, so it can rush past. */
+.v-sky__layer--ground {
   -webkit-mask-image: linear-gradient(to bottom, transparent var(--g1), #000 var(--g2));
           mask-image: linear-gradient(to bottom, transparent var(--g1), #000 var(--g2));
 }
-
-/* The Sphere breathes. */
-.v-sky__sphere {
-  position: absolute; left: var(--sx); top: var(--sy); width: calc(var(--sd) * 2.6); aspect-ratio: 1;
-  border-radius: 50%; pointer-events: none; mix-blend-mode: screen; opacity: 0.6;
-  background: radial-gradient(closest-side, rgba(255, 80, 190, 0.6), rgba(255, 45, 150, 0.22) 45%, rgba(255, 45, 150, 0) 100%);
-  transform: translate(-50%, -50%);
-  animation: v-breathe 5.6s ease-in-out infinite;
+/* The Sphere: an anchor the camera and its screen are measured from. */
+.v-sky__sphere { position: absolute; left: var(--sx); top: var(--sy); width: var(--sd); aspect-ratio: 1; border-radius: 50%; transform: translate(-50%, -50%); pointer-events: none; }
+/* Its screen: a canvas drawn over the picture's Sphere (vegas-sphere.js). */
+.v-sky__screen {
+  position: absolute; left: 0; top: 0; z-index: 3; pointer-events: none;
+  transform-origin: 0 0; opacity: 0; transition: opacity 1.2s var(--v-ease);
 }
-@keyframes v-breathe {
-  0%, 100% { opacity: 0.32; transform: translate(-50%, -50%) scale(0.94); }
-  50% { opacity: 0.85; transform: translate(-50%, -50%) scale(1.06); }
-}
+.v-sky__screen.is-on { opacity: 1; }
 
 /* Faint stars in the upper sky. */
 .v-sky__stars { position: absolute; left: 0; right: 0; top: 0; height: 46%; -webkit-mask-image: linear-gradient(#000 35%, transparent); mask-image: linear-gradient(#000 35%, transparent); }
@@ -202,7 +222,7 @@ html[data-campaign='after'] [data-state]:not([data-state~='after']) { display: n
 .v-sky__stars .tw { animation: v-twinkle 5.2s ease-in-out infinite; animation-delay: var(--d); }
 @keyframes v-twinkle { 50% { opacity: calc(var(--o) * 0.2); } }
 
-/* Warm motes drifting up through the city light. */
+/* Warm motes drifting up through the city light (closing band). */
 .v-sky__motes { position: absolute; inset: 0; pointer-events: none; }
 .v-sky__motes span { position: absolute; width: var(--s); height: var(--s); border-radius: 50%; opacity: 0; animation: v-mote var(--dur) linear infinite; animation-delay: var(--delay); }
 .v-sky__motes .is-warm { background: #ffd6a8; box-shadow: 0 0 6px 1px rgba(255, 190, 130, 0.7); }
@@ -215,22 +235,14 @@ html[data-campaign='after'] [data-state]:not([data-state~='after']) { display: n
 }
 .v-sky__shade { position: absolute; inset: 0; pointer-events: none; }
 
-/* Arrival: settle in, then a scroll-driven push-in with depth. */
+/* Arrival: the scene settles in. */
 .v-sky--hero .v-sky__stage { animation: v-sky-in 2.6s var(--v-ease) both; }
-@keyframes v-sky-in { from { transform: scale(1.06); } }
-.v-sky--hero .v-sky__band {
-  transform:
-    translate3d(calc(var(--mx, 0) * var(--k) * -14px), calc(var(--p, 0) * var(--ty) + var(--my, 0) * var(--k) * -8px), 0)
-    scale(calc(1 + var(--p, 0) * var(--sc)));
-}
-.v-sky__band--sky { --k: 0.3; --ty: -3%; --sc: 0.04; }
-.v-sky__band--city { --k: 0.6; --ty: -6%; --sc: 0.09; }
-.v-sky__band--ground { --k: 1; --ty: -12%; --sc: 0.18; }
-.v-sky--hero .v-sky__motes { transform: translate3d(0, calc(var(--p, 0) * -22vh), 0); }
-/* Exit: the night closes in from below as the city rises, handing off to the next section. */
-.v-sky--hero .v-sky__shade {
-  background: linear-gradient(to top, var(--v-black) 0%, rgba(6, 6, 10, 0.92) 20%, rgba(6, 6, 10, 0) 60%);
-  opacity: calc(var(--p, 0) * 1.3 - 0.1);
+@keyframes v-sky-in { from { transform: scale(1.05); } }
+/* Exit: night closes in around the Sphere, like an iris. Sized once, moved and scaled by the camera. */
+.v-sky__iris {
+  position: absolute; left: 0; top: 0; z-index: 2; width: 300vmax; height: 300vmax; margin: -150vmax 0 0 -150vmax;
+  background: radial-gradient(closest-side, rgba(6, 6, 10, 0) 0%, rgba(6, 6, 10, 0) 6%, rgba(6, 6, 10, 0.78) 14%, var(--v-black) 26%);
+  opacity: 0; pointer-events: none; will-change: transform, opacity;
 }
 
 /* Grain on cinematic scenes */
@@ -240,15 +252,14 @@ html[data-campaign='after'] [data-state]:not([data-state~='after']) { display: n
 }
 
 /* --------------------------------------------------------------------------
-   01 · Arrival
+   01 · Arrival — a pinned, scroll-driven camera move toward the Sphere.
+   vegas-camera.js choreographs the stages; nothing here hides content.
    -------------------------------------------------------------------------- */
-.v-hero { position: relative; height: 165svh; }
+.v-hero { position: relative; height: calc(100svh + 140vh); }
 .v-hero__pin { position: sticky; top: 0; height: 100svh; min-height: 560px; overflow: hidden; isolation: isolate; background: #0b0212; }
 .v-hero__head {
   position: absolute; z-index: 4; left: 0; right: 0; top: calc(5% + 76px);
-  padding: 0 var(--v-pad);
-  opacity: calc(1 - var(--p, 0) * 2.4);
-  transform: translate3d(0, calc(var(--p, 0) * -14vh), 0);
+  padding: 0 var(--v-pad); will-change: transform, opacity;
 }
 .v-eyebrow { display: flex; align-items: center; gap: 0.9rem; margin: 0 0 clamp(1rem, 2.4vw, 1.8rem); font: 500 clamp(0.7rem, 1vw, 0.8rem)/1 var(--v-body); letter-spacing: 0.26em; text-transform: uppercase; color: rgba(255, 255, 255, 0.78); }
 .v-eyebrow__rule { width: 42px; height: 1px; background: var(--accent); }
@@ -266,7 +277,7 @@ html[data-campaign='after'] [data-state]:not([data-state~='after']) { display: n
   display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'lede actions' 'detail actions'; align-items: end; gap: 0.9rem 3rem;
   padding: 3rem var(--v-pad) calc(clamp(1.5rem, 4.5vh, 3rem) + var(--v-safe-b));
   background: linear-gradient(to top, rgba(2, 1, 2, 0.75), rgba(2, 1, 2, 0));
-  opacity: calc(1 - var(--p, 0) * 2.2);
+  will-change: transform, opacity;
 }
 .v-hero__lede { grid-area: lede; max-width: 40ch; margin: 0; font-size: clamp(1.02rem, 1.35vw, 1.22rem); line-height: 1.5; color: rgba(255, 255, 255, 0.9); text-shadow: 0 1px 14px rgba(0, 0, 0, 0.6); }
 .v-hero__actions { grid-area: actions; display: flex; flex-wrap: wrap; gap: 0.75rem; justify-content: flex-end; }
@@ -277,7 +288,6 @@ html[data-campaign='after'] [data-state]:not([data-state~='after']) { display: n
   position: absolute; z-index: 5; right: var(--v-pad); top: 38%; transform: translateY(-50%);
   display: flex; flex-direction: column; align-items: center; gap: 0.8rem; padding: 0.5rem;
   color: rgba(255, 255, 255, 0.7); text-decoration: none; font-size: 0.68rem; letter-spacing: 0.3em; text-transform: uppercase;
-  opacity: calc(1 - var(--p, 0) * 3);
 }
 .v-scroll__label { writing-mode: vertical-rl; }
 .v-scroll__track { position: relative; width: 1px; height: 64px; background: rgba(255, 255, 255, 0.2); overflow: hidden; }
@@ -306,7 +316,7 @@ html[data-campaign='after'] [data-state]:not([data-state~='after']) { display: n
   .v-hero__actions { justify-content: flex-start; }
 }
 @media (max-width: 760px) {
-  .v-hero { height: 150svh; }
+  .v-hero { height: calc(100svh + 90vh); }
   .v-hero__head { top: calc(var(--v-safe-t) + 92px); }
   .v-hero__eyebrow { font-size: 0.66rem; letter-spacing: 0.2em; margin-bottom: 0.9rem; }
   .v-hero__eyebrow .v-eyebrow__rule, .v-hero__eyebrow > span:first-child { display: none; }
@@ -322,59 +332,50 @@ html[data-campaign='after'] [data-state]:not([data-state~='after']) { display: n
 }
 
 /* --------------------------------------------------------------------------
-   02 · Question — tower windows become pixels
+   02 · Question — rises out of the hero's darkness (it overlaps the hero's last
+   40svh), carrying the Sphere's particles. The title reveals line by line as it
+   arrives; the story then lands one beat at a time while the particles move
+   from scattered, to found, to ordered, to a loop (vegas-particles.js).
    -------------------------------------------------------------------------- */
-.v-question { position: relative; height: 340svh; background: var(--v-black); }
+.v-question { position: relative; z-index: 4; height: 330svh; margin-top: -40svh; }
 .v-question__pin { position: sticky; top: 0; height: 100svh; overflow: hidden; display: grid; align-items: center; }
-.v-facade { position: absolute; inset: 0; perspective: 900px; perspective-origin: 50% 40%; opacity: calc(0.35 + var(--q, 0) * 0.65); }
-.v-facade__photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 70% 50%; opacity: calc(0.5 - var(--q, 0) * 0.35); }
-.v-facade::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(6, 6, 10, 0.94) 0%, rgba(6, 6, 10, 0.72) 48%, rgba(6, 6, 10, 0.25) 100%); }
-.v-facade__plane {
-  position: absolute; left: 30%; top: -30%; width: 90%; height: 160%;
-  transform-origin: 50% 50%;
-  transform: rotateX(calc(58deg - var(--q, 0) * 58deg)) rotateZ(calc(-14deg + var(--q, 0) * 14deg)) translate3d(0, calc(10% - var(--q, 0) * 10%), 0) scale(calc(1.6 - var(--q, 0) * 0.6));
+.v-question__pin::before { content: ''; position: absolute; inset: 0; background: linear-gradient(to bottom, rgba(6, 6, 10, 0), var(--v-black) 40%); }
+.v-question__photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 70% 50%; opacity: 0.18; }
+.v-particles { position: fixed; left: 0; top: 0; z-index: 1; width: 100vw; height: 100lvh; pointer-events: none; opacity: 0; }
+.v-question__inner {
+  position: relative; z-index: 2; width: 100%; max-width: 1440px; margin: 0 auto; padding: 72px var(--v-pad) 0; box-sizing: border-box;
+  display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr); grid-template-areas: 'title field' 'story field';
+  gap: clamp(1.5rem, 4.5vh, 3.25rem) clamp(2rem, 5vw, 5rem); align-content: center;
 }
-.v-facade__windows {
-  position: absolute; inset: 0;
-  background-image:
-    linear-gradient(90deg, rgba(6, 6, 10, 1) 3px, transparent 3px),
-    linear-gradient(rgba(6, 6, 10, 1) 4px, transparent 4px),
-    radial-gradient(circle at 30% 40%, rgba(255, 214, 168, 0.85), rgba(255, 214, 168, 0.25) 60%, transparent 61%);
-  background-size: 26px 34px, 26px 34px, 26px 34px;
-  background-color: #1a1410;
-  opacity: calc(1 - var(--q, 0) * 0.75);
-  -webkit-mask-image: radial-gradient(ellipse 60% 60% at 50% 45%, #000 30%, transparent 75%);
-  mask-image: radial-gradient(ellipse 60% 60% at 50% 45%, #000 30%, transparent 75%);
+/* Each line holds on one line: no isolated words. */
+.v-question__title { grid-area: title; margin: 0; font: 700 clamp(2.3rem, min(4.7vw, 9.5vh), 4.6rem)/0.95 var(--v-display); letter-spacing: -0.05em; }
+.v-q-line { --k: clamp(0, calc((var(--qe, 1) - 0.2 - var(--i) * 0.16) / 0.34), 1); display: block; white-space: nowrap; overflow: hidden; padding-bottom: 0.1em; margin-bottom: -0.1em; }
+.v-q-line > span { display: inline-block; opacity: var(--k); transform: translate3d(0, calc((1 - var(--k)) * 0.7em), 0); }
+.v-q-line:nth-child(2) > span { color: var(--v-mute); }
+.v-question__field { grid-area: field; align-self: stretch; min-height: 46vh; }
+.v-question__story { grid-area: story; }
+.v-question__opener { margin: 0 0 1.2rem; font: 600 clamp(1.1rem, 1.6vw, 1.4rem)/1.3 var(--v-display); letter-spacing: -0.02em; color: var(--blush); }
+.v-beats { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.3rem; }
+.v-beat { text-wrap: balance; font: 600 clamp(1.35rem, min(2.2vw, 4vh), 2.1rem)/1.14 var(--v-display); letter-spacing: -0.035em; color: rgba(255, 255, 255, 0.5); }
+.v-beat.is-now { color: #fff; }
+.v-question__close { margin: 1.5rem 0 0; font: 700 clamp(1.4rem, min(2.3vw, 4.2vh), 2.1rem)/1.1 var(--v-display); letter-spacing: -0.03em; color: #ff4d85; }
+/* With script and motion, the story lands one line at a time. */
+.js:not(.no-scrub) .v-question__opener, .js:not(.no-scrub) .v-beat, .js:not(.no-scrub) .v-question__close {
+  opacity: 0; transform: translate3d(0, 0.45em, 0);
+  transition: opacity var(--v-t3) var(--v-ease), transform var(--v-t3) var(--v-ease), color var(--v-t2) var(--v-ease);
 }
-.v-facade__ui {
-  position: absolute; left: 22%; top: 28%; width: 44%; height: 44%;
-  opacity: clamp(0, calc((var(--q, 0) - 0.55) * 3), 1);
-}
-.v-facade__ui span { position: absolute; border-radius: 10px; border: 1px solid rgba(255, 201, 196, 0.45); background: rgba(255, 201, 196, 0.06); }
-.v-facade__ui .ui-bar { left: 0; right: 0; top: 0; height: 7%; }
-.v-facade__ui .ui-hero { left: 0; width: 62%; top: 12%; height: 42%; background: linear-gradient(135deg, rgba(255, 45, 114, 0.35), rgba(255, 201, 196, 0.08)); }
-.v-facade__ui .ui-a { right: 0; width: 34%; top: 12%; height: 20%; }
-.v-facade__ui .ui-b { right: 0; width: 34%; top: 34%; height: 20%; }
-.v-facade__ui .ui-c { left: 0; right: 0; top: 59%; height: 26%; }
-.v-facade__ui .ui-btn { left: 0; width: 22%; top: 90%; height: 8%; border-radius: 999px; background: var(--accent); border-color: var(--accent); }
-.v-question__inner { position: relative; z-index: 2; width: 100%; max-width: 1440px; margin: 0 auto; padding: 0 var(--v-pad); box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 2rem 4rem; align-items: center; }
-.v-question__title { margin: 0; font: 700 clamp(2.4rem, 6.2vw, 6rem)/0.95 var(--v-display); letter-spacing: -0.05em; }
-.v-q-line { display: block; }
-.v-q-line:nth-child(2) { color: var(--v-mute); }
-.v-question__opener { margin: 0 0 1.4rem; font: 600 clamp(1.15rem, 1.7vw, 1.45rem)/1.3 var(--v-display); letter-spacing: -0.02em; color: var(--blush); }
-.v-beats { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.35rem; }
-.v-beat { text-wrap: balance; font: 600 clamp(1.4rem, 2.3vw, 2.15rem)/1.12 var(--v-display); letter-spacing: -0.035em; color: rgba(255, 255, 255, 0.42); transition: color 0.6s var(--v-ease), transform 0.6s var(--v-ease); }
-.v-beat.is-lit { color: #fff; }
-.v-beat.is-now { transform: translateX(10px); }
-.v-question__close { margin: 1.8rem 0 0; font: 700 clamp(1.4rem, 2.4vw, 2.1rem)/1.1 var(--v-display); letter-spacing: -0.03em; color: rgba(255, 255, 255, 0.42); transition: color 0.7s var(--v-ease); }
-.v-question__close.is-lit { color: #ff4d85; }
-.no-scrub .v-beat, .no-scrub .v-question__close { color: #fff; opacity: 1; }
-.no-scrub .v-question__close { color: #ff4d85; }
+.js:not(.no-scrub) .is-shown { opacity: 1; transform: none; }
+.js:not(.no-scrub) .v-beat.is-now { transform: translate3d(0.35em, 0, 0); }
 @media (max-width: 900px) {
-  .v-question__inner { grid-template-columns: 1fr; gap: 1.8rem; align-content: center; }
-  .v-facade__plane { left: -10%; width: 120%; }
-  .v-facade::after { background: linear-gradient(180deg, rgba(6, 6, 10, 0.55), rgba(6, 6, 10, 0.88) 45%, rgba(6, 6, 10, 0.92)); }
-  .v-beat { font-size: clamp(1.45rem, 6.6vw, 2rem); }
+  .v-question__inner {
+    grid-template-columns: 1fr; grid-template-areas: 'title' 'field' 'story';
+    gap: clamp(0.8rem, 2.4svh, 1.6rem); padding-top: 64px; align-content: center;
+  }
+  .v-question__title { font-size: min(9.2vw, 3.6rem); }
+  .v-question__field { min-height: clamp(96px, 22svh, 240px); }
+  .v-question__opener { margin-bottom: 0.7rem; font-size: 1.05rem; }
+  .v-beat { font-size: clamp(1.2rem, min(5.6vw, 3.4svh), 1.9rem); }
+  .v-question__close { margin-top: 0.9rem; font-size: clamp(1.25rem, min(6vw, 3.6svh), 2rem); }
 }
 
 /* --------------------------------------------------------------------------
@@ -638,9 +639,9 @@ html:not(.js) .v-stage__nav { display: none; }
 }
 .v-sky--closing { --fy: 0.9; }
 @media (orientation: portrait) { .v-sky--closing { --fy: 0.64; } }
-.v-sky--closing .v-sky__band--sky { transform: translate3d(0, calc((1 - var(--dawn, 0)) * 1.5%), 0); }
-.v-sky--closing .v-sky__band--city { transform: translate3d(0, calc((1 - var(--dawn, 0)) * 4%), 0); }
-.v-sky--closing .v-sky__band--ground { transform: translate3d(0, calc((1 - var(--dawn, 0)) * 8%), 0); }
+.v-sky--closing .v-sky__layer--far { transform: translate3d(0, calc((1 - var(--dawn, 0)) * 1.5%), 0); }
+.v-sky--closing .v-sky__layer--city { transform: translate3d(0, calc((1 - var(--dawn, 0)) * 4%), 0); }
+.v-sky--closing .v-sky__layer--ground { transform: translate3d(0, calc((1 - var(--dawn, 0)) * 8%), 0); }
 .v-sky--closing .v-sky__stars { opacity: calc(1 - var(--dawn, 0) * 0.7); }
 .v-sky--closing .v-sky__shade {
   background:
@@ -732,17 +733,18 @@ html:not(.js) .v-stage__nav { display: none; }
    -------------------------------------------------------------------------- */
 @media (prefers-reduced-motion: reduce) {
   .v-page *, .v-page *::before, .v-page *::after { animation: none !important; transition-duration: 0.01ms !important; transition-delay: 0s !important; }
-  .v-sky__stage, .v-sky__cam, .v-sky__band, .v-sky__motes, .v-hero__head, .v-britt__giant, .v-britt__mask img, .v-facade__plane { transform: none !important; }
+  .v-sky__stage, .v-sky__cam, .v-sky__layer, .v-sky__motes, .v-hero__head, .v-hero__base, .v-britt__giant, .v-britt__mask img, .v-q-line > span, .v-fx, .v-fx > * { transform: none !important; }
   .v-sky__sphere { transform: translate(-50%, -50%) !important; }
-  .v-sky__motes { display: none; }
+  .v-sky__motes, .v-sky__screen, .v-sky__iris, .v-particles { display: none; }
+  .v-q-line > span { opacity: 1 !important; }
   .v-britt__mask { clip-path: none; }
   .v-hero { height: auto; }
   .v-hero__pin { position: relative; }
   .v-hero__head, .v-hero__base { opacity: 1 !important; }
-  .v-question { height: auto; }
+  .v-question { height: auto; margin-top: 0; }
   .v-question__pin { position: relative; height: auto; min-height: 100svh; padding: 6rem 0; }
-  .v-facade__ui { opacity: 1; }
-  .v-beat, .v-question__close { color: #fff; opacity: 1; }
-  .v-question__close { color: #ff4d85; }
+  .v-question__field { display: none; }
+  .v-question__opener, .v-beat, .v-question__close { opacity: 1 !important; transform: none !important; }
+  .v-beat { color: #fff; }
   .js .v-reveal { opacity: 1; transform: none; }
 }

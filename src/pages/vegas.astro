@@ -68,13 +68,13 @@ const jsonLd = {
 >
   <Fragment slot="head">
     <script is:inline set:html={campaignBoot} />
-    {/* The skyline is the hero's largest paint: fetch the right one before CSS is parsed. */}
-    <link rel="preload" as="image" type="image/avif" media="(orientation: portrait)" fetchpriority="high"
-      imagesrcset={SKYLINE.mobile.widths.map((w) => `${SKYLINE.mobile.base}-${w}.avif ${w}w`).join(', ')}
-      imagesizes={`max(100vw, ${Math.round((SKYLINE.mobile.width / SKYLINE.mobile.height) * 100)}vh)`} />
-    <link rel="preload" as="image" type="image/avif" media="(orientation: landscape)" fetchpriority="high"
-      imagesrcset={SKYLINE.desktop.widths.map((w) => `${SKYLINE.desktop.base}-${w}.avif ${w}w`).join(', ')}
-      imagesizes={`max(100vw, ${Math.round((SKYLINE.desktop.width / SKYLINE.desktop.height) * 100)}vh)`} />
+    {/* The skyline is the hero's largest paint: fetch its layers before CSS is parsed. */}
+    {(['near', 'far'] as const).map((file) => (['mobile', 'desktop'] as const).map((k) => (
+      <link rel="preload" as="image" type="image/avif" media={k === 'mobile' ? '(orientation: portrait)' : '(orientation: landscape)'}
+        fetchpriority={file === 'near' ? 'high' : 'low'}
+        imagesrcset={SKYLINE[k].widths.map((w) => `${SKYLINE[k].base}-${file}-${w}.avif ${w}w`).join(', ')}
+        imagesizes={`max(100vw, ${Math.round((SKYLINE[k].width / SKYLINE[k].height) * 100)}vh)`} />
+    )))}
   </Fragment>
 
   <a class="v-skip" href="#contact">Skip to contact</a>
@@ -92,7 +92,7 @@ const jsonLd = {
       <button class="v-icon-btn" type="button" data-share aria-label="Share this page">
         <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </button>
-      <a class="v-btn v-btn--sm v-btn--accent" href={bookHref} data-meeting="bar" {...bookExt}>
+      <a class="v-btn v-btn--sm v-btn--accent v-fx v-magnetic" href={bookHref} data-meeting="bar" {...bookExt}>
         {STATES.map((s) => <span data-state={s} class:list={[s === state && 'v-default']}>{s === 'after' ? 'Let’s talk' : 'Let’s meet'}</span>)}
       </a>
     </div>
@@ -102,23 +102,23 @@ const jsonLd = {
   <section class="v-hero" id="arrival" aria-labelledby="v-hero-title" data-scrub="hero">
     <div class="v-hero__pin">
       <VegasSkyline variant="hero" />
-        <div class="v-hero__head">
-          <p class="v-eyebrow v-hero__eyebrow">
-            <span>{HERO.eyebrow[0]}</span><span class="v-eyebrow__rule" aria-hidden="true"></span><span>{HERO.eyebrow[1]}</span>
-          </p>
-          <h1 class="v-hero__title" id="v-hero-title">
-            {HERO.lines.map((l, i) => <span class="v-line" style={`--i:${i}`}><span>{l}</span></span>)}
-          </h1>
-        </div>
+      <div class="v-hero__head" data-hero-head>
+        <p class="v-eyebrow v-hero__eyebrow">
+          <span>{HERO.eyebrow[0]}</span><span class="v-eyebrow__rule" aria-hidden="true"></span><span>{HERO.eyebrow[1]}</span>
+        </p>
+        <h1 class="v-hero__title" id="v-hero-title">
+          {HERO.lines.map((l, i) => <span class="v-line" style={`--i:${i}`}><span>{l}</span></span>)}
+        </h1>
+      </div>
 
-      <div class="v-hero__base">
+      <div class="v-hero__base" data-hero-base>
         <p class="v-hero__lede">{HERO.lede}</p>
         <div class="v-hero__actions">
-          <a class="v-btn v-btn--accent v-magnetic" href={bookHref} data-meeting="hero" {...bookExt}>
+          <a class="v-btn v-btn--accent v-fx v-magnetic" href={bookHref} data-meeting="hero" {...bookExt}>
             {STATES.map((s) => <span data-state={s} class:list={[s === state && 'v-default']}>{HERO.primary[s]}</span>)}
             <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M2 8h11M9 3.5 13.5 8 9 12.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
           </a>
-          <a class="v-btn v-btn--ghost v-magnetic" href="#work">Explore Our Work</a>
+          <a class="v-btn v-btn--ghost v-fx v-magnetic" href="#work">Explore Our Work</a>
         </div>
         <p class="v-hero__detail">
           <span class="v-live" aria-hidden="true"></span>
@@ -126,7 +126,7 @@ const jsonLd = {
         </p>
       </div>
 
-      <a class="v-scroll" href="#question" aria-label="Scroll to the next section">
+      <a class="v-scroll" href="#question" aria-label="Scroll to the next section" data-hero-cue>
         <span class="v-scroll__label">Scroll</span>
         <span class="v-scroll__track" aria-hidden="true"><span></span></span>
       </a>
@@ -135,24 +135,19 @@ const jsonLd = {
 
   <!-- 02 · THE QUESTION -->
   <section class="v-question" id="question" aria-labelledby="v-q-title" data-scrub="question">
+    {/* Particles carried from the Sphere; they settle into formations as the story moves on. */}
+    <canvas class="v-particles" data-particles aria-hidden="true" width="2" height="2"></canvas>
     <div class="v-question__pin">
-      <div class="v-facade" aria-hidden="true">
-        {ASSETS.architecture.src && <img class="v-facade__photo" src={ASSETS.architecture.src} alt="" width={ASSETS.architecture.width} height={ASSETS.architecture.height} loading="lazy" decoding="async" />}
-        <div class="v-facade__plane">
-          <div class="v-facade__windows"></div>
-          <div class="v-facade__ui">
-            <span class="ui-bar"></span><span class="ui-hero"></span><span class="ui-a"></span><span class="ui-b"></span><span class="ui-c"></span><span class="ui-btn"></span>
-          </div>
-        </div>
-      </div>
+      {ASSETS.architecture.src && <img class="v-question__photo" src={ASSETS.architecture.src} alt="" width={ASSETS.architecture.width} height={ASSETS.architecture.height} loading="lazy" decoding="async" />}
       <div class="v-question__inner">
         <h2 class="v-question__title" id="v-q-title">
-          {QUESTION.lines.map((l) => <span class="v-q-line">{l}</span>)}
+          {QUESTION.lines.map((l, i) => <span class="v-q-line" style={`--i:${i}`}><span>{l}</span></span>)}
         </h2>
+        <div class="v-question__field" data-field aria-hidden="true"></div>
         <div class="v-question__story">
           <p class="v-question__opener">{QUESTION.opener}</p>
           <ol class="v-beats">
-            {QUESTION.beats.map((b, i) => <li class="v-beat" data-beat={i}>{b}</li>)}
+            {QUESTION.beats.map((b, i) => <li class="v-beat" data-beat={i} style={`--i:${i}`}>{b}</li>)}
           </ol>
           <p class="v-question__close">{QUESTION.close}</p>
         </div>

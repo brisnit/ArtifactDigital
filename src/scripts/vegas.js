@@ -1,12 +1,17 @@
 // /vegas — behaviour. Bundled only on this page.
 //
-// One requestAnimationFrame loop turns scroll position into CSS custom
-// properties (--p, --q, --b, --dawn, --page); CSS does the drawing with
-// transforms and opacity. No animation library: native scrolling stays native,
-// which keeps mobile Safari smooth and leaves the visitor in control.
+// One requestAnimationFrame loop turns scroll position into transforms and
+// opacity (and CSS custom properties: --qe, --b, --dawn, --page). No animation
+// library and no scroll hijacking: native scrolling stays native, which keeps
+// mobile Safari smooth and leaves the visitor in control.
 //
 // Analytics: window.adEvent (defined in BaseLayout when Vercel Analytics is on)
 // receives only categories — never anything a visitor typed.
+
+import { createCamera } from './vegas-camera.js';
+import { createSphere } from './vegas-sphere.js';
+import { createParticles } from './vegas-particles.js';
+import { initMagnetic } from './vegas-fx.js';
 
 const root = document.documentElement;
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -41,17 +46,48 @@ const attribution = (() => {
 })();
 
 // ---------------------------------------------------------------------------
-// Scroll-scrubbed progress
+// Scroll-driven choreography: the arrival's camera (vegas-camera.js), the
+// Sphere's screen (vegas-sphere.js), and the particles that carry into the
+// question (vegas-particles.js). Everything reads the scroll position; nothing
+// takes over scrolling.
 // ---------------------------------------------------------------------------
 const hero = $('[data-scrub="hero"]');
 const question = $('[data-scrub="question"]');
 const britt = $('[data-scrub="britt"]');
 const invite = $('[data-scrub="invite"]');
 const bar = $('[data-bar]');
+const opener = $('.v-question__opener');
 const beats = $$('.v-beat');
 const qClose = $('.v-question__close');
+const anchor = hero && $('.v-sky__sphere', hero);
 
 if (reduceMotion) root.classList.add('no-scrub');
+
+// Canvas work is skipped on low-power devices and when data saving is on.
+const lowPower = (() => {
+  const c = navigator.connection;
+  if (c && (c.saveData || /(^|-)2g$/.test(c.effectiveType || ''))) return true;
+  if ((navigator.hardwareConcurrency || 8) <= 2) return true;
+  if (navigator.deviceMemory && navigator.deviceMemory <= 2) return true;
+  return false;
+})();
+const portrait = () => window.innerHeight > window.innerWidth;
+
+const camera = !reduceMotion && hero ? createCamera(hero) : null;
+
+let sphere = null;
+const screenEl = hero && $('[data-sphere-screen]', hero);
+if (camera && screenEl && anchor && !lowPower) {
+  let base = 0.34;
+  try { const d = JSON.parse(anchor.dataset.sphere); base = (portrait() ? d.m : d.d).base; } catch {}
+  sphere = createSphere(screenEl, anchor, { mobile: portrait() || window.innerWidth < 760, base });
+}
+
+let particles = null;
+const particlesEl = question && $('[data-particles]', question);
+if (camera && particlesEl && !lowPower) {
+  particles = createParticles(particlesEl, { field: $('[data-field]', question), mobile: window.innerWidth < 760 });
+}
 
 let vh = window.innerHeight;
 let ticking = false;
@@ -64,6 +100,7 @@ function progressThrough(el, mode) {
   return clamp01((vh - r.top) / (r.height + vh)); // 0 entering, 1 leaving
 }
 
+let heroOnScreen = true;
 function frame() {
   ticking = false;
   const docH = document.documentElement.scrollHeight - vh;
@@ -73,39 +110,83 @@ function frame() {
   if (!sent75 && page >= 0.75) { sent75 = true; track('vegas_scroll_75'); }
   if (reduceMotion) return;
 
-  if (hero) hero.style.setProperty('--p', progressThrough(hero, 'pinned').toFixed(4));
-  if (question) {
-    const q = progressThrough(question, 'pinned');
-    question.style.setProperty('--q', q.toFixed(4));
-    // Beats light up across 22%–82% of the pin; the close lands after.
-    const step = (q - 0.22) / 0.6;
-    const lit = Math.floor(step * beats.length + 0.0001);
+  let p = 0, cam = null;
+  if (hero) {
+    p = progressThrough(hero, 'pinned');
+    if (camera && heroOnScreen) cam = camera.update(p);
+    if (sphere && cam) sphere.setEnergy(cam.energy);
+  }
+  let e = 0, q = 0;
+  if (question && hero) {
+    const qr = question.getBoundingClientRect();
+    const hr = hero.getBoundingClientRect();
+    // The question overlaps the hero's tail: 0 as the hero releases, 1 as the question pins.
+    const overlap = Math.max(0, hr.bottom - qr.top);
+    const startTop = Math.max(1, vh - overlap);
+    e = p < 1 ? 0 : clamp01(1 - qr.top / startTop);
+    q = progressThrough(question, 'pinned');
+    question.style.setProperty('--qe', (p < 1 ? 0 : e).toFixed(4));
+
+    // The story lands one line at a time.
+    if (opener) opener.classList.toggle('is-shown', q > 0.06);
+    const step = (q - 0.16) / 0.62;
+    const now = Math.floor(step * beats.length + 0.0001);
     beats.forEach((b, i) => {
-      b.classList.toggle('is-lit', i <= lit && step >= 0);
-      b.classList.toggle('is-now', i === lit && step >= 0 && step < 1);
+      b.classList.toggle('is-shown', step >= 0 && i <= now);
+      b.classList.toggle('is-now', step >= 0 && i === Math.min(now, beats.length - 1) && q < 0.84);
     });
-    if (qClose) qClose.classList.toggle('is-lit', q > 0.86);
+    if (qClose) qClose.classList.toggle('is-shown', q > 0.82);
+
+    if (particles) {
+      // The Sphere's live position on screen (camera, drift and scroll included).
+      const ar = anchor ? anchor.getBoundingClientRect() : null;
+      const sp = ar ? { x: ar.left + ar.width / 2, y: ar.top + ar.height / 2, r: ar.width / 2 } : null;
+      particles.set({ p, e, q, sphere: sp });
+    }
   }
   if (britt) britt.style.setProperty('--b', progressThrough(britt).toFixed(4));
   if (invite) invite.style.setProperty('--dawn', clamp01(progressThrough(invite) * 1.6 - 0.2).toFixed(4));
 }
 const requestFrame = () => { if (!ticking) { ticking = true; requestAnimationFrame(frame); } };
 window.addEventListener('scroll', requestFrame, { passive: true });
-window.addEventListener('resize', () => { vh = window.innerHeight; requestFrame(); }, { passive: true });
+window.addEventListener('resize', () => {
+  vh = window.innerHeight;
+  if (camera) camera.measure();
+  if (particles) particles.resize();
+  requestFrame();
+}, { passive: true });
 frame();
+
+// The Sphere's screen runs only while the hero is on screen and the tab is visible.
+if (hero && 'IntersectionObserver' in window) {
+  new IntersectionObserver(([en]) => {
+    heroOnScreen = en.isIntersecting;
+    if (sphere) (heroOnScreen && !document.hidden ? sphere.start : sphere.stop)();
+    requestFrame();
+  }, { threshold: 0 }).observe(hero);
+}
+document.addEventListener('visibilitychange', () => {
+  if (!sphere) return;
+  if (document.hidden) sphere.stop(); else if (heroOnScreen) sphere.start();
+});
+// Start the screen after first paint, so it never competes with the hero's LCP.
+if (sphere) {
+  const go = () => { if (heroOnScreen && !document.hidden) sphere.start(); };
+  if ('requestIdleCallback' in window) requestIdleCallback(go, { timeout: 1200 }); else setTimeout(go, 600);
+}
 
 // Entrance: environment, then type. The CTA is interactive from first paint.
 requestAnimationFrame(() => requestAnimationFrame(() => root.classList.add('v-ready')));
 
 // ---------------------------------------------------------------------------
-// Pointer depth on the hero (desktop only)
+// Pointer: a little depth on the hero, and refined magnetic buttons (desktop only)
 // ---------------------------------------------------------------------------
-if (finePointer && !reduceMotion && hero) {
+if (finePointer && !reduceMotion && hero && camera) {
   let tx = 0, ty = 0, cx = 0, cy = 0, raf = 0;
   const step = () => {
-    cx += (tx - cx) * 0.08; cy += (ty - cy) * 0.08;
-    hero.style.setProperty('--mx', cx.toFixed(3));
-    hero.style.setProperty('--my', cy.toFixed(3));
+    cx += (tx - cx) * 0.06; cy += (ty - cy) * 0.06;
+    camera.setPointer(cx, cy);
+    requestFrame();
     raf = Math.abs(tx - cx) + Math.abs(ty - cy) > 0.002 ? requestAnimationFrame(step) : 0;
   };
   hero.addEventListener('pointermove', (e) => {
@@ -116,9 +197,10 @@ if (finePointer && !reduceMotion && hero) {
   hero.addEventListener('pointerleave', () => { tx = 0; ty = 0; if (!raf) raf = requestAnimationFrame(step); });
 }
 
-// Magnetic buttons
 if (finePointer && !reduceMotion) {
-  $$('.v-magnetic').forEach((btn) => {
+  initMagnetic($$('.v-fx.v-magnetic'));
+  // The rest of the page keeps its simple magnetic buttons.
+  $$('.v-magnetic:not(.v-fx)').forEach((btn) => {
     btn.addEventListener('pointermove', (e) => {
       const r = btn.getBoundingClientRect();
       btn.style.setProperty('--mx', `${((e.clientX - r.left) / r.width - 0.5) * 10}px`);

@@ -1,17 +1,17 @@
 ---
 // The Las Vegas skyline, used twice: the arrival (hero) and the closing band.
 //
-// One approved picture per orientation (landscape art on landscape screens,
-// portrait art on portrait screens). For depth, the same picture is stacked in
-// three masked bands (sky, city, ground) that move at slightly different rates
-// on scroll. Every band only translates and scales uniformly, so buildings are
-// never distorted. The browser downloads each picture once; the bands share it.
+// The scene is a stack of depth layers (SKYLINE.layers, far to near), each its
+// own picture: the right art per orientation (landscape art on landscape
+// screens, portrait art on portrait screens). In the hero, src/scripts/
+// vegas-camera.js moves a camera toward the Sphere: each layer scales about the
+// Sphere by its own depth, so the city approaches while the sky and mountains
+// stay distant. Layers only translate and scale uniformly; nothing distorts.
 //
 // The stage is sized like `object-fit: cover`, but never crops more than ~3%
 // from either side, so the Luxor and the Strat stay in frame on 4:3 screens.
-// Any area the picture doesn't reach is filled with the art's own edge colours.
-// Sizing uses container query units, so the Sphere glow, stars and seams can
-// be placed in the picture's own coordinates (see SKYLINE in src/data/vegas.ts).
+// Sizing uses container query units, so the Sphere and stars can be placed in
+// the picture's own coordinates.
 import { SKYLINE } from '../../data/vegas';
 
 interface Props {
@@ -22,18 +22,12 @@ const hero = variant === 'hero';
 
 const D = SKYLINE.desktop;
 const M = SKYLINE.mobile;
-const set = (base: string, widths: number[], ext: string) => widths.map((w) => `${base}-${w}.${ext} ${w}w`).join(', ');
-const pic = {
-  mAvif: set(M.base, M.widths, 'avif'),
-  mWebp: set(M.base, M.widths, 'webp'),
-  dAvif: set(D.base, D.widths, 'avif'),
-  dWebp: set(D.base, D.widths, 'webp'),
-  fallback: `${D.base}-${D.width}.webp`,
-};
+const set = (base: string, file: string, widths: number[], ext: string) => widths.map((w) => `${base}-${file}-${w}.${ext} ${w}w`).join(', ');
 // The stage is at least as wide as the viewport, and on wide screens as wide as
 // the viewport's height times the art's aspect ratio.
 const sizesD = `max(100vw, ${Math.round((D.width / D.height) * 100)}vh)`;
 const sizesM = `max(100vw, ${Math.round((M.width / M.height) * 100)}vh)`;
+const layers = SKYLINE.layers.filter((l) => l.file);
 
 // --- Deterministic stars and motes (identical on every build) ---------------
 function rng(seed: number) {
@@ -49,54 +43,59 @@ const sr = rng(hero ? 5 : 9);
 const stars = Array.from({ length: hero ? 70 : 40 }, () => ({
   x: r1(sr() * 100), y: r1(sr() ** 1.5 * 100), s: r1(0.6 + sr() * 1.2), o: r1(0.25 + sr() * 0.55), tw: sr() < 0.18, d: r1(sr() * 6),
 }));
-const mr = rng(hero ? 13 : 17);
-const motes = Array.from({ length: hero ? 26 : 14 }, () => ({
+// The closing band keeps its warm motes; in the hero, particles are drawn by canvas.
+const mr = rng(17);
+const motes = hero ? [] : Array.from({ length: 14 }, () => ({
   x: r1(mr() * 100), y: r1(45 + mr() * 55), s: r1(1.2 + mr() * 2.2), dur: r1(16 + mr() * 18), delay: r1(-mr() * 30),
   drift: r1((mr() - 0.5) * 60), warm: mr() < 0.78,
 }));
 
+const pct = (n: number) => `${+(n * 100).toFixed(3)}%`;
 const cssVars = [
   `--sky-top:${SKYLINE.skyColor}`, `--sky-bottom:${SKYLINE.groundColor}`,
   `--aD:${(D.width / D.height).toFixed(4)}`, `--aM:${(M.width / M.height).toFixed(4)}`,
-  `--sxD:${D.sphere.x * 100}%`, `--syD:${D.sphere.y * 100}%`, `--sdD:${D.sphere.d * 100}%`,
-  `--sxM:${M.sphere.x * 100}%`, `--syM:${M.sphere.y * 100}%`, `--sdM:${M.sphere.d * 100}%`,
-  `--c1D:${D.cityBand[0] * 100}%`, `--c2D:${D.cityBand[1] * 100}%`, `--g1D:${D.groundBand[0] * 100}%`, `--g2D:${D.groundBand[1] * 100}%`,
-  `--c1M:${M.cityBand[0] * 100}%`, `--c2M:${M.cityBand[1] * 100}%`, `--g1M:${M.groundBand[0] * 100}%`, `--g2M:${M.groundBand[1] * 100}%`,
-  `--bxD:${D.beamX * 100}%`, `--bxM:${M.beamX * 100}%`,
+  `--sxD:${pct(D.sphere.x)}`, `--syD:${pct(D.sphere.y)}`, `--sdD:${pct(D.sphere.d)}`,
+  `--sxM:${pct(M.sphere.x)}`, `--syM:${pct(M.sphere.y)}`, `--sdM:${pct(M.sphere.d)}`,
+  `--g1D:${pct(D.groundMask[0])}`, `--g2D:${pct(D.groundMask[1])}`, `--g1M:${pct(M.groundMask[0])}`, `--g2M:${pct(M.groundMask[1])}`,
 ].join(';');
+const sphereData = JSON.stringify({ d: { base: D.sphere.base }, m: { base: M.sphere.base } });
 ---
-<div class:list={['v-sky', `v-sky--${variant}`]} style={cssVars} aria-hidden="true">
+<div class:list={['v-sky', `v-sky--${variant}`]} style={cssVars} aria-hidden="true" data-sky={variant}>
   <div class="v-sky__stage">
     <div class="v-sky__cam">
-      {(['sky', 'city', 'ground'] as const).map((band, i) => (
-        <div class:list={['v-sky__band', `v-sky__band--${band}`]} data-band={band}>
+      {layers.map((layer, i) => (
+        <div class:list={['v-sky__layer', `v-sky__layer--${layer.id}`]} data-layer={layer.id} data-z={layer.z}>
           <picture>
-            <source media="(orientation: portrait)" type="image/avif" srcset={pic.mAvif} sizes={sizesM} />
-            <source media="(orientation: portrait)" type="image/webp" srcset={pic.mWebp} sizes={sizesM} />
-            <source type="image/avif" srcset={pic.dAvif} sizes={sizesD} />
-            <source type="image/webp" srcset={pic.dWebp} sizes={sizesD} />
+            <source media="(orientation: portrait)" type="image/avif" srcset={set(M.base, layer.file!, M.widths, 'avif')} sizes={sizesM} />
+            <source media="(orientation: portrait)" type="image/webp" srcset={set(M.base, layer.file!, M.widths, 'webp')} sizes={sizesM} />
+            <source type="image/avif" srcset={set(D.base, layer.file!, D.widths, 'avif')} sizes={sizesD} />
+            <source type="image/webp" srcset={set(D.base, layer.file!, D.widths, 'webp')} sizes={sizesD} />
             <img
-              src={pic.fallback} alt="" width={D.width} height={D.height} decoding="async"
+              src={`${D.base}-${layer.file}-${D.width}.webp`} alt="" width={D.width} height={D.height} decoding="async"
               loading={hero ? 'eager' : 'lazy'}
-              fetchpriority={hero && i === 0 ? 'high' : undefined}
+              fetchpriority={hero && layer.id === 'city' ? 'high' : undefined}
             />
           </picture>
-          {band === 'sky' && (
+          {i === 0 && (
             <div class="v-sky__stars">
               {stars.map((s) => (
                 <span class:list={[s.tw && 'tw']} style={`left:${s.x}%;top:${s.y}%;--s:${s.s}px;--o:${s.o};--d:-${s.d}s`}></span>
               ))}
             </div>
           )}
-          {band === 'city' && <span class="v-sky__sphere"></span>}
+          {layer.id === 'city' && <span class="v-sky__sphere" data-sphere={sphereData}></span>}
         </div>
       ))}
     </div>
   </div>
-  <div class="v-sky__motes">
-    {motes.map((m) => (
-      <span class:list={[m.warm ? 'is-warm' : 'is-pink']} style={`left:${m.x}%;top:${m.y}%;--s:${m.s}px;--dur:${m.dur}s;--delay:${m.delay}s;--drift:${m.drift}px`}></span>
-    ))}
-  </div>
+  {hero && <canvas class="v-sky__screen" data-sphere-screen width="2" height="2"></canvas>}
+  {motes.length > 0 && (
+    <div class="v-sky__motes">
+      {motes.map((m) => (
+        <span class:list={[m.warm ? 'is-warm' : 'is-pink']} style={`left:${m.x}%;top:${m.y}%;--s:${m.s}px;--dur:${m.dur}s;--delay:${m.delay}s;--drift:${m.drift}px`}></span>
+      ))}
+    </div>
+  )}
+  {hero && <div class="v-sky__iris" data-iris></div>}
   <div class="v-sky__shade"></div>
 </div>

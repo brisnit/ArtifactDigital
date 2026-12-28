@@ -2,39 +2,66 @@
 
 The CES 2027 page (`/vegas`) ships with procedural, code-drawn art for every scene, so it works today with no generated imagery. Each slot below can be replaced with a generated or photographed image without touching layout code. See "How to replace an image" at the end.
 
-## V2 status: approved skyline art (December 2026)
+## V3 status: the cinematic arrival (December 2026)
 
-The hero and the closing band now use the approved Las Vegas skyline art (one landscape image, one portrait image). The procedural hero layers and the sunrise slot (sections 1–5 and 8 below) are superseded and kept only as reference.
+The hero and the closing band use the approved Las Vegas skyline art (one landscape image, one portrait image). The procedural hero layers and the sunrise slot (sections 1–5 and 8 below) are superseded and kept only as reference.
 
 | Item | Source | In use |
 |---|---|---|
-| Desktop skyline | `vegas-hero-desktop.png`, 1586 × 992 | Landscape screens. Exported to AVIF and WebP at 800, 1200 and 1586 wide. |
+| Desktop skyline | `vegas-hero-desktop.png`, 1586 × 992 | Landscape screens. AVIF and WebP at 800, 1200 and 1586 wide. |
 | Mobile skyline | `vegas-hero-mobile.png`, 862 × 1825 | Portrait screens (phones and portrait tablets). AVIF and WebP at 430, 640 and 862 wide. |
 
-Re-export with `python3 tools/vegas_hero_images.py <desktop.png> <mobile.png>`. Focal points (the Sphere, the seams, the Luxor beam) are set in `SKYLINE` in `src/data/vegas.ts`. If new art moves any landmark, update those numbers.
+### How the arrival works
 
-**How depth works today.** The page stacks the same picture in three masked bands, which move at different rates as you scroll:
-- sky, top to about 46%
-- city, from the ridge line down, plus a thin vertical strip that keeps the Luxor beam in one piece
-- desert floor, below the city lights
+The hero is pinned for 140vh of scroll on desktop and 90vh on phones. A camera travels toward the Sphere: each depth layer scales about the Sphere by `z / (z − travel)`, where `z` is its distance (`SKYLINE.layers` in `src/data/vegas.ts`). Near layers grow and pass the viewer; far layers barely move. Layers only translate and scale uniformly, so nothing stretches or warps. Code: `src/scripts/vegas-camera.js`.
 
-The bands only translate and scale uniformly, so buildings never distort. The seams fall in smooth sky and dark desert, where an offset of a few pixels can't be seen. This gives convincing depth for small movements. It can't give true separation, because the mountains move with the buildings.
+| Scroll | What happens |
+|---|---|
+| 0–20% | The complete composition. Headline and CTAs in place and usable. |
+| 20–45% | The headline lifts away on its own; the copy sinks with the desert; the foreground starts to pass; the city nears. |
+| 45–75% | The journey toward the Strip (the city grows to about 2× its size). The camera settles the Sphere near the centre. The mountains stay distant. |
+| 75–100% | Night closes in around the Sphere like an iris; magenta light lifts off its surface and carries into the next section. |
 
-### Assets for true independent parallax
+The Sphere is drawn live as an LED screen (`src/scripts/vegas-sphere.js`): a canvas laid exactly over the Sphere, with several thousand LEDs on the ball, a custom flowing magenta artwork, viewing-angle shading, a key light and a soft bloom. The buildings in front of it stay in front. Particles (`src/scripts/vegas-particles.js`) leave the Sphere, drift up as the question section rises out of the dark, then move through four formations as the story lands: scattered, found (a single point), ordered (a grid), and a loop (a ring).
 
-Render every layer from the same camera and composition as the approved art, at the sizes below, and keep the horizon and landmark positions identical.
+Reduced motion: no pinning, no camera, no canvas; the picture and all copy are shown as is. Low-power devices and data saver: the camera runs (it is cheap), the canvases don't.
 
-| # | Layer | Content | Transparency |
-|---|---|---|---|
-| 1 | Sky plate | Sky gradient and stars only. No mountains, city or Luxor beam. | Opaque |
-| 2 | Mountains | The far ranges and the warm glow on their ridges | Transparent above the ridge |
-| 3 | Skyline | The Strip and its landmarks, including the Luxor beam | Transparent outside the buildings |
-| 4 | City sprawl | The low carpet of lights between the Strip and the desert | Transparent elsewhere |
-| 5 | Foreground | Dark desert floor, the road and the near ridge at bottom left | Transparent above the ridge |
-| 6 | Sphere matte | A white-on-black mask of the Sphere alone, so the glow can follow its exact shape | Greyscale |
-| 7 | Sphere loop (optional) | 4–6 second seamless loop of the Sphere's surface, MP4/WebM, under 1.5 MB | Video |
+### Today's layers (prototypes cut from the flat art)
 
-Sizes: **desktop 3200 × 2000** (also covers retina and 4K) and **mobile 1290 × 2732**. The current desktop art is 1586 px wide and looks slightly soft on large or high-density screens, so a 2× export is worth having even if the layers aren't produced.
+`python3 tools/vegas_hero_images.py <desktop.png> <mobile.png>` derives two layers from each composite:
+
+- **far** (`skyline-<kind>-far-<w>`): sky and mountains. The Luxor beam is removed, and the area behind the buildings is rebuilt by carrying each row of sky and mountain sideways, so nothing is duplicated when the city moves.
+- **near** (`skyline-<kind>-near-<w>`): buildings, the Sphere, city lights, the desert and the beam, transparent above the rooftops. The desert floor is the same file again behind a mask (`groundMask`), so it can rush past faster than the Strip.
+
+Stacked unmoved, they reproduce the approved picture (mean difference 0.01 levels). Limits of cutting a flat image: the mountains can't separate from the sky, the city lights can't separate from the Strip, and two dark glass towers leave a faint dark trace in the far layer. The near layer is enlarged up to about 2.1×, where 1586 px art starts to look soft.
+
+### Image-generation brief for the independent layers
+
+Generate these as **one scene, one camera**: the approved composition, unchanged. Every layer must register pixel-for-pixel with the approved image when stacked (same horizon, same landmark positions and sizes). Easiest route: generate a high-resolution master of the approved image, then separate it into layers with masks and clean-plate painting, rather than prompting each layer independently.
+
+**Shared for every layer**
+
+| Property | Desktop | Mobile |
+|---|---|---|
+| Canvas | **3200 × 2000** (16:10) | **1290 × 2732** (portrait) |
+| Composition | Identical to `vegas-hero-desktop.png`, scaled 2.018× | Identical to `vegas-hero-mobile.png`, scaled 1.497× |
+| Sphere centre / diameter | x 62.11%, y 66.53% / 9.55% of width | x 65.30%, y 60.78% / 16.76% of width |
+| Format | PNG, sRGB, 16-bit if possible; transparent layers with straight (unpremultiplied) alpha | same |
+
+No text, logos, readable signage, people, CES or CTA marks. Palette and mood as in "Rules for every image" below.
+
+| # | File | Content | Transparency | Notes |
+|---|---|---|---|---|
+| 1 | `sky` | Sky gradient from near-black violet at the top to the ember horizon glow, faint stars. **No mountains, city, beam or haze shapes.** | Opaque | Extend the glow smoothly below the ridge line to the bottom of the frame (it is uncovered as the city moves). |
+| 2 | `mountains` | Both mountain ranges, with the warm rim on the far ridges. | Transparent above the ridgeline; opaque below | Continue the lower slopes down behind the city to about 80% of the height, so no gap appears behind the buildings. |
+| 3 | `city` | The Strip and every landmark: Luxor pyramid and its beam (full height, to the top of the frame), Eiffel Tower, High Roller, the Sphere, the Strat, the casino towers. | Transparent around the silhouettes | Clean edges with a 1–2 px antialiased fringe; no sky colour baked into the edges. The beam as soft light on transparency. |
+| 4 | `sprawl` | The low carpet of city lights between the Strip and the desert. | Transparent between the lights and above the band | Its upper edge tucks behind the base of the Strip. |
+| 5 | `ground` | The dark desert floor, the road and the near ridge at bottom left. | Transparent above the desert | Its upper edge tucks behind the sprawl. Some faint texture (scrub, the road's lines) helps it read as it rushes past. |
+| 6 | `sphere-matte` | The Sphere alone, white on black, with the buildings in front of its base cut out (black). | Greyscale | The live LED screen uses it as its exact outline, replacing today's measured circle. |
+
+**How to plug them in:** export each with the same widths as today, name them `skyline-<desktop|mobile>-<file>-<width>.{avif,webp}`, then in `SKYLINE.layers` set `far` → `sky`, `mountains` → `mountains`, `city` → `city`, `sprawl` → `sprawl`, `ground` → `ground`, and set both `groundMask` values to `[0, 0]`. Depths are already set (sky 22, mountains 9, city 3.4, sprawl 2.4, ground 1.45). The export tool currently cuts the prototypes; adding a mode that exports dedicated layer files as they are is a small change when they arrive.
+
+The optional Sphere video loop from V2 is no longer needed: the Sphere's screen is drawn live.
 
 ## The idea in one line
 
@@ -63,7 +90,7 @@ All four layers must be rendered from **one camera** so they align when stacked:
 | Light | sun ~6° below the horizon behind the city (civil dusk); warm rim on ridge tops, city lights on |
 | Negative space | the **upper-left 55% × 50%** stays clean dark sky for the headline |
 
-The page anchors each layer bottom-centre (`object-position: 50% 100%`) and crops the sides on narrow screens, so **keep everything important inside the centre 60% of the width.** On a phone (9:19.5) only roughly x = 30%–70% is visible.
+*(Superseded: the V3 camera brief above replaces this section.)* The page anchors each layer bottom-centre (`object-position: 50% 100%`) and crops the sides on narrow screens, so **keep everything important inside the centre 60% of the width.** On a phone (9:19.5) only roughly x = 30%–70% is visible.
 
 Parallax: as the visitor scrolls, layers scale up at different rates around a point at 50% / 72% (a camera push-in). Depth values: sky 0.04, far ridges 0.16, skyline 0.30, foreground 0.85. Each layer needs ~6% bleed beyond the visible frame on every side.
 
@@ -74,7 +101,7 @@ Parallax: as the visitor scrolls, layers scale up at different rates around a po
 | 1 | `britt-portrait` (real photo) | The single biggest trust signal on the page. The current photo is a webcam-style crop. |
 | 2 | Senior-Living Ministry screens (high-res exports) | Current crops are 194 × 408 and look soft on retina. |
 | 3 | 2× skyline exports (3200 × 2000 desktop, 1290 × 2732 mobile) | Sharper hero on large and retina screens. |
-| 4 | Parallax layers 1–6 (see V2 status) | True independent depth. |
+| 4 | Independent layers 1–6 (see V3 status) | True separation of mountains, Strip, sprawl and desert. |
 | 5 | — | — |
 | 6 | BITCO, FitBritt, Artifact Intelligence product screens | Those panels currently show "screens coming soon". |
 | 7 | — | The closing band now reuses the skyline with a dawn grade. |
@@ -141,7 +168,7 @@ Parallax: as the visitor scrolls, layers scale up at different rates around a po
 ## 6 · `vegas-architecture`
 
 - **File:** `vegas-architecture.webp` · slot `ASSETS.architecture`
-- **Purpose:** texture behind "What happens after the technology is invented?". It sits under the procedural window grid that turns into an interface, at 15–50% opacity, and is covered on the left by a dark gradient.
+- **Purpose:** optional texture behind "What happens after the technology is invented?", shown at 18% opacity under the particles. (As of V3 the procedural window grid is gone; the particles carry the section.)
 - **Size:** 2400 × 2400 (1:1), opaque.
 - **Composition:** looking up at a glass-and-steel high-rise facade at night, strong one-point perspective, a regular grid of windows with some lit warm. Subject weighted to the **right half**; the left half can fall to black.
 - **Prompt:**
@@ -204,7 +231,7 @@ Add them to the project's `screens` array in `src/data/vegas.ts`: `{ src, label,
    ```ts
    architecture: { src: '/images/vegas/vegas-architecture.webp', width: 2400, height: 2400, alt: '' },
    ```
-3. Slots left as `null` keep their placeholder. The hero and closing skyline are not `ASSETS` slots: replace them with `tools/vegas_hero_images.py` and the `SKYLINE` values (see V2 status above).
+3. Slots left as `null` keep their placeholder. The hero and closing skyline are not `ASSETS` slots: replace them with `tools/vegas_hero_images.py` and the `SKYLINE` values (see V3 status above).
 4. Run `npm run build` and check `/vegas` at 390 px and 1440 px wide.
 
 Decorative layers keep `alt: ''`. Only the portrait and product screens need descriptive alt text.

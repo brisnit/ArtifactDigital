@@ -83,33 +83,55 @@ export interface Slot {
 }
 
 /**
- * The approved Las Vegas skyline art (CES 2027 creative direction, V2).
+ * The approved Las Vegas skyline art (CES 2027 creative direction).
  * Exported by tools/vegas_hero_images.py into public/images/vegas/hero/.
- * Focal values are measured from the source art, as fractions of its size, so
- * the Sphere glow and the parallax bands line up with the picture.
+ * Positions are measured from the source art, as fractions of its size
+ * (x and diameter of width, y of height).
+ *
+ * Depth: `layers` lists the scene from far to near. `z` is each layer's
+ * distance from the camera; as the camera travels toward the Sphere, a layer
+ * scales by z / (z − travel), so near layers grow and pass the viewer while far
+ * ones barely move. Every layer only translates and scales uniformly.
+ *
+ * Today two layers are cut from the flat composite (`far`: sky and mountains;
+ * `near`: the city, with the desert floor reused as `ground` through a mask).
+ * The dedicated renders in VEGAS_ART_DIRECTION.md slot in by setting `file`:
+ * 'mountains' and 'sprawl' are reserved for them and render once they have one.
  */
+export interface SkylineLayer {
+  id: 'far' | 'mountains' | 'city' | 'sprawl' | 'ground';
+  /** File stem under the orientation's base, e.g. 'near' → skyline-desktop-near-<w>. null: not produced yet. */
+  file: string | null;
+  z: number;
+}
+
 export const SKYLINE = {
   desktop: {
     base: '/images/vegas/hero/skyline-desktop',
     widths: [800, 1200, 1586],
     width: 1586,
     height: 992,
-    sphere: { x: 0.621, y: 0.645, d: 0.095 },
-    /** Sky/city seam (the city layer fades in between these) and city/ground seam. */
-    cityBand: [0.40, 0.46],
-    groundBand: [0.76, 0.84],
-    beamX: 0.095,
+    /** `base`: where the buildings in front start to cover it, as a fraction of its radius below centre. */
+    sphere: { x: 0.6211, y: 0.6653, d: 0.0955, base: 0.36 },
+    /** The desert floor's mask: transparent above the first value, opaque below the second. */
+    groundMask: [0.715, 0.75] as [number, number],
   },
   mobile: {
     base: '/images/vegas/hero/skyline-mobile',
     widths: [430, 640, 862],
     width: 862,
     height: 1825,
-    sphere: { x: 0.652, y: 0.596, d: 0.167 },
-    cityBand: [0.43, 0.49],
-    groundBand: [0.655, 0.72],
-    beamX: 0.077,
+    sphere: { x: 0.6530, y: 0.6078, d: 0.1676, base: 0.31 },
+    groundMask: [0.655, 0.72] as [number, number],
   },
+  layers: [
+    { id: 'far', file: 'far', z: 22 },
+    { id: 'mountains', file: null, z: 9 },
+    { id: 'city', file: 'near', z: 3.4 },
+    { id: 'sprawl', file: null, z: 2.4 },
+    /** The desert floor: the near layer again, masked to below `groundMask`. */
+    { id: 'ground', file: 'near', z: 1.45 },
+  ] as SkylineLayer[],
   /** Edge colours of the art, used to fill any area the picture doesn't cover. */
   skyColor: '#0b0212',
   groundColor: '#020102',
