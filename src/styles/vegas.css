@@ -475,22 +475,22 @@ html:not(.js) .v-menu-btn { display: none; }
 /* The photograph: a restrained reveal (the frame opens and the picture settles) and a little depth. */
 .v-britt__frame {
   --r: 1;
-  position: relative; aspect-ratio: 4 / 5; overflow: hidden; border-radius: 2px; background: #1a1410;
+  position: relative; aspect-ratio: var(--photo-ar, 4 / 5); overflow: hidden; border-radius: 2px; background: #1a1410;
   box-shadow: 0 0 0 1px rgba(255, 214, 170, 0.12), 0 50px 120px rgba(0, 0, 0, 0.6), -30px 0 90px rgba(242, 178, 122, 0.12);
   clip-path: inset(calc((1 - var(--r)) * 7%) calc((1 - var(--r)) * 5%) round 2px);
 }
 .v-britt__frame img {
-  position: absolute; left: 0; top: -6%; width: 100%; height: 112%; object-fit: cover; object-position: 50% 28%;
+  position: absolute; left: 0; top: -3%; width: 100%; height: 112%; object-fit: cover; object-position: 50% 28%;
+  transform-origin: 50% 75%;
   transform: translate3d(0, calc((0.5 - var(--b, 0.5)) * 4%), 0) scale(calc(1 + (1 - var(--r)) * 0.06));
 }
-/* An evening grade (the file is unchanged; the face is never retouched):
-   warm key light, and the daylit window at the right edge falls into shadow. */
+/* Settles the photograph into the night (the file is unchanged; the face is never retouched):
+   only the edges and the foot darken, and nothing crosses the face, hair or skin tones. */
 .v-britt__grade {
   position: absolute; inset: 0; pointer-events: none;
   background:
-    linear-gradient(90deg, rgba(10, 8, 12, 0) 70%, rgba(10, 8, 12, 0.42) 88%, rgba(10, 8, 12, 0.72)),
-    radial-gradient(60% 46% at 42% 34%, rgba(255, 190, 130, 0.12), rgba(255, 190, 130, 0) 70%),
-    linear-gradient(to top, rgba(8, 6, 10, 0.62), rgba(8, 6, 10, 0) 30%);
+    linear-gradient(90deg, rgba(10, 8, 12, 0.34), rgba(10, 8, 12, 0) 16%, rgba(10, 8, 12, 0) 84%, rgba(10, 8, 12, 0.34)),
+    linear-gradient(to top, rgba(8, 6, 10, 0.5), rgba(8, 6, 10, 0) 22%);
 }
 .js:not(.no-scrub) .v-britt__frame { --r: var(--reveal, 0); }
 .v-britt__portrait figcaption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.4rem 1rem; margin-top: 1rem; font-size: 0.75rem; letter-spacing: 0.16em; text-transform: uppercase; color: rgba(255, 255, 255, 0.62); }

@@ -185,10 +185,10 @@ const jsonLd = {
     <VegasEnvironment id="penthouse" />
     <div class="v-wrap v-britt__grid">
       <figure class="v-britt__portrait">
-        <div class="v-britt__frame" data-reveal-photo>
+        <div class="v-britt__frame" data-reveal-photo style={`--photo-ar: ${ASSETS.brittPortrait.width} / ${ASSETS.brittPortrait.height}`}>
           <picture>
-            {ASSETS.brittPortrait.srcMobile && <source media="(max-width: 600px)" srcset={ASSETS.brittPortrait.srcMobile} />}
-            <img src={ASSETS.brittPortrait.src} alt={ASSETS.brittPortrait.alt} width={ASSETS.brittPortrait.width} height={ASSETS.brittPortrait.height} loading="lazy" decoding="async" />
+            <source type="image/avif" srcset={ASSETS.brittPortrait.srcsetAvif} sizes="(max-width: 900px) min(520px, calc(100vw - 2.5rem)), 40vw" />
+            <img src={ASSETS.brittPortrait.src} srcset={ASSETS.brittPortrait.srcset} sizes="(max-width: 900px) min(520px, calc(100vw - 2.5rem)), 40vw" alt={ASSETS.brittPortrait.alt} width={ASSETS.brittPortrait.width} height={ASSETS.brittPortrait.height} loading="lazy" decoding="async" />
           </picture>
           <span class="v-britt__grade" aria-hidden="true"></span>
         </div>

@@ -15,7 +15,7 @@ The tool only reads source files. It never writes into `public/images/vegas/hero
 
 - **No text, numbers, logos, signage, watermarks or UI baked into the image.** All copy on the page is live HTML.
 - **No CES or CTA marks, and no booth branding that implies exhibiting.** The landmark skyline is approved: the Luxor, Eiffel Tower, High Roller, Sphere and Strat.
-- **No people's faces** except Britt's own photographs. Never generate a portrait of Britt; the page uses Britt's real portrait, unaltered. Figures in environments should be distant, turned away or out of focus.
+- **No people's faces** except Britt's own photographs. Never generate or alter a portrait of Britt; the page uses the approved founder headshot Britt supplied, exactly as supplied (web copies in `public/images/vegas/britt/`). Figures in environments should be distant, turned away or out of focus.
 - sRGB PNG, 8-bit. Opaque unless the entry says "transparent".
 - Leave the typography safe areas quiet: low detail and low contrast, so live text stays readable at AA contrast.
 - Portfolio screens are **real product screens only**, exported from the running product. Never mock up or generate them. Use no real customer data: use demo accounts.

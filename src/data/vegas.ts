@@ -274,14 +274,15 @@ export const ASSETS = {
   architecture: { src: null, width: 2400, height: 2400, alt: '' } as Slot,
   /** Temporary: the approved art's city lights, out of focus (tools/vegas_env_images.py). Replace with a real defocused night plate. */
   cityBokeh: { src: '/images/vegas/env/city-bokeh-1600.webp', srcSmall: '/images/vegas/env/city-bokeh-800.webp', width: 1600, height: 900 },
-  /** Temporary: the published portrait from /about. Replace with the CES portrait. */
+  /** The approved founder headshot (square, 1254 px). Web copies only, never retouched: public/images/vegas/britt/. */
   brittPortrait: {
-    src: '/brand_assets/Britt_Midgette.webp',
-    srcMobile: '/brand_assets/Britt_Midgette-480w.webp',
-    width: 853,
-    height: 1137,
-    alt: 'Britt Midgette, founder of Artifact Digital, smiling in a navy blazer',
-  } as Slot,
+    src: '/images/vegas/britt/britt-midgette-800.webp',
+    srcset: '/images/vegas/britt/britt-midgette-480.webp 480w, /images/vegas/britt/britt-midgette-800.webp 800w, /images/vegas/britt/britt-midgette-1254.webp 1254w',
+    srcsetAvif: '/images/vegas/britt/britt-midgette-480.avif 480w, /images/vegas/britt/britt-midgette-800.avif 800w, /images/vegas/britt/britt-midgette-1254.avif 1254w',
+    width: 1254,
+    height: 1254,
+    alt: 'Britt Midgette, founder of Artifact Digital, smiling in a navy button-down shirt',
+  } as Slot & { srcsetAvif: string },
   ogImage: { src: '/images/vegas/og-vegas.jpg', width: 1200, height: 630, alt: 'Artifact Digital in Las Vegas — Great technology deserves a great experience.' } as Slot,
 };
 
