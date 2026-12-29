@@ -172,19 +172,20 @@ html[data-campaign='after'] [data-state]:not([data-state~='after']) { display: n
 
 /* --------------------------------------------------------------------------
    Skyline (the arrival and the closing band) · see VegasSkyline.astro
-   Depth layers, far to near. In the hero, vegas-camera.js sets each layer's
+   Six aligned layers, far to near: sky, mountains, Strip, city lights, desert,
+   and the Sphere's matte. In the hero, vegas-camera.js sets each layer's
    transform; here they rest exactly on top of each other, so without script
    (or with reduced motion) the scene is simply the approved picture.
    -------------------------------------------------------------------------- */
 .v-sky {
-  --a: var(--aD); --sx: var(--sxD); --sy: var(--syD); --sd: var(--sdD); --g1: var(--g1D); --g2: var(--g2D);
+  --a: var(--aD); --sx: var(--sxD); --sy: var(--syD); --sd: var(--sdD);
   --fy: 0.6;
   position: absolute; inset: 0; overflow: hidden; container-type: size;
   /* Fills any area the picture doesn't reach with the art's own edge colours. */
   background: linear-gradient(to bottom, var(--sky-top) 0%, var(--sky-top) 45%, var(--sky-bottom) 72%);
 }
 @media (orientation: portrait) {
-  .v-sky { --a: var(--aM); --sx: var(--sxM); --sy: var(--syM); --sd: var(--sdM); --g1: var(--g1M); --g2: var(--g2M); --fy: 0.5; }
+  .v-sky { --a: var(--aM); --sx: var(--sxM); --sy: var(--syM); --sd: var(--sdM); --fy: 0.5; }
 }
 /* Cover the frame, but never crop more than ~3% per side (keeps Luxor and the Strat). */
 .v-sky__stage {
@@ -202,16 +203,14 @@ html[data-campaign='after'] [data-state]:not([data-state~='after']) { display: n
 .v-sky__layer { position: absolute; inset: 0; transform-origin: var(--sx) var(--sy); }
 .v-sky__layer img { display: block; width: 100%; height: 100%; }
 .v-sky--hero .v-sky__layer { will-change: transform; backface-visibility: hidden; }
-/* The desert floor: the near layer again, below the city lights, so it can rush past. */
-.v-sky__layer--ground {
-  -webkit-mask-image: linear-gradient(to bottom, transparent var(--g1), #000 var(--g2));
-          mask-image: linear-gradient(to bottom, transparent var(--g1), #000 var(--g2));
-}
+/* Headlights on the desert road (vegas-road.js), inside the desert layer so they travel with it. */
+.v-sky__road { position: absolute; pointer-events: none; opacity: 0; transition: opacity 1.6s var(--v-ease); }
+.v-sky__road.is-on { opacity: 1; }
 /* The Sphere: an anchor the camera and its screen are measured from. */
 .v-sky__sphere { position: absolute; left: var(--sx); top: var(--sy); width: var(--sd); aspect-ratio: 1; border-radius: 50%; transform: translate(-50%, -50%); pointer-events: none; }
-/* Its screen: a canvas drawn over the picture's Sphere (vegas-sphere.js). */
+/* Its light: a canvas over the picture's Sphere that only adds light (vegas-sphere.js). */
 .v-sky__screen {
-  position: absolute; left: 0; top: 0; z-index: 3; pointer-events: none;
+  position: absolute; left: 0; top: 0; z-index: 3; pointer-events: none; mix-blend-mode: screen;
   transform-origin: 0 0; opacity: 0; transition: opacity 1.2s var(--v-ease);
 }
 .v-sky__screen.is-on { opacity: 1; }
@@ -316,7 +315,7 @@ html[data-campaign='after'] [data-state]:not([data-state~='after']) { display: n
   .v-hero__actions { justify-content: flex-start; }
 }
 @media (max-width: 760px) {
-  .v-hero { height: calc(100svh + 90vh); }
+  .v-hero { height: calc(100svh + 85vh); }
   .v-hero__head { top: calc(var(--v-safe-t) + 92px); }
   .v-hero__eyebrow { font-size: 0.66rem; letter-spacing: 0.2em; margin-bottom: 0.9rem; }
   .v-hero__eyebrow .v-eyebrow__rule, .v-hero__eyebrow > span:first-child { display: none; }
@@ -367,6 +366,7 @@ html[data-campaign='after'] [data-state]:not([data-state~='after']) { display: n
 .js:not(.no-scrub) .is-shown { opacity: 1; transform: none; }
 .js:not(.no-scrub) .v-beat.is-now { transform: translate3d(0.35em, 0, 0); }
 @media (max-width: 900px) {
+  .v-question { height: 265svh; margin-top: -30svh; }
   .v-question__inner {
     grid-template-columns: 1fr; grid-template-areas: 'title' 'field' 'story';
     gap: clamp(0.8rem, 2.4svh, 1.6rem); padding-top: 64px; align-content: center;
@@ -639,9 +639,11 @@ html:not(.js) .v-stage__nav { display: none; }
 }
 .v-sky--closing { --fy: 0.9; }
 @media (orientation: portrait) { .v-sky--closing { --fy: 0.64; } }
-.v-sky--closing .v-sky__layer--far { transform: translate3d(0, calc((1 - var(--dawn, 0)) * 1.5%), 0); }
-.v-sky--closing .v-sky__layer--city { transform: translate3d(0, calc((1 - var(--dawn, 0)) * 4%), 0); }
-.v-sky--closing .v-sky__layer--ground { transform: translate3d(0, calc((1 - var(--dawn, 0)) * 8%), 0); }
+.v-sky--closing .v-sky__layer--sky { transform: translate3d(0, calc((1 - var(--dawn, 0)) * 1%), 0); }
+.v-sky--closing .v-sky__layer--mountains { transform: translate3d(0, calc((1 - var(--dawn, 0)) * 2%), 0); }
+.v-sky--closing .v-sky__layer--strip { transform: translate3d(0, calc((1 - var(--dawn, 0)) * 4%), 0); }
+.v-sky--closing .v-sky__layer--sprawl { transform: translate3d(0, calc((1 - var(--dawn, 0)) * 6%), 0); }
+.v-sky--closing .v-sky__layer--ground { transform: translate3d(0, calc((1 - var(--dawn, 0)) * 9%), 0); }
 .v-sky--closing .v-sky__stars { opacity: calc(1 - var(--dawn, 0) * 0.7); }
 .v-sky--closing .v-sky__shade {
   background:
@@ -735,7 +737,7 @@ html:not(.js) .v-stage__nav { display: none; }
   .v-page *, .v-page *::before, .v-page *::after { animation: none !important; transition-duration: 0.01ms !important; transition-delay: 0s !important; }
   .v-sky__stage, .v-sky__cam, .v-sky__layer, .v-sky__motes, .v-hero__head, .v-hero__base, .v-britt__giant, .v-britt__mask img, .v-q-line > span, .v-fx, .v-fx > * { transform: none !important; }
   .v-sky__sphere { transform: translate(-50%, -50%) !important; }
-  .v-sky__motes, .v-sky__screen, .v-sky__iris, .v-particles { display: none; }
+  .v-sky__motes, .v-sky__screen, .v-sky__road, .v-sky__iris, .v-particles { display: none; }
   .v-q-line > span { opacity: 1 !important; }
   .v-britt__mask { clip-path: none; }
   .v-hero { height: auto; }

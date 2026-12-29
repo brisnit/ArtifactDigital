@@ -1,16 +1,20 @@
 // /vegas — the arrival's camera.
 //
-// The hero is pinned for 140vh of scroll (90vh on phones). Across that distance
-// a camera travels toward the Sphere. Each depth layer of the skyline scales
-// about the Sphere by z / (z − travel), where z is its distance (data-z): the
-// desert floor rushes toward and past the viewer, the Strip approaches, and the
-// sky and mountains stay distant. Layers only translate and scale uniformly, so
-// buildings never stretch or warp.
+// The hero is pinned for 140vh of scroll (85vh on phones). Across that distance
+// a camera travels toward the Sphere through six aligned layers. Each depth
+// layer scales about the Sphere by z / (z − travel), where z is its distance
+// (data-z): the desert floor rushes toward and past the viewer, the valley of
+// city lights opens up beneath, the Strip approaches, and the sky and mountains
+// stay distant. Depth comes from the layers moving against each other, not from
+// enlarging one picture: the Strip grows by at most 1.6× (1.85× on phones).
+// Layers only translate and scale uniformly, so buildings never stretch or warp.
 //
-//   0–20%    the complete composition; headline and CTA in place
-//   20–45%   the headline lifts away, the foreground starts to pass, the city nears
-//   45–75%   the journey toward the Strip; the camera settles on the Sphere
-//   75–100%  night closes in around the Sphere (vegas-particles.js takes over)
+//   0–20%    the complete composition, already moving: the desert starts to
+//            pass and the headline drifts up from the first pixel of scroll
+//   20–45%   the headline lifts away, the foreground passes, the city nears
+//   45–75%   the journey toward the Strip; the camera settles on the Sphere and
+//            its lights begin to come loose (vegas-particles.js)
+//   75–100%  night closes in around the Sphere; its light flies toward you
 //
 // Native scrolling throughout: this only reads the scroll position.
 
@@ -50,12 +54,19 @@ export function createCamera(hero) {
   const head = hero.querySelector('[data-hero-head]');
   const base = hero.querySelector('[data-hero-base]');
   const cue = hero.querySelector('[data-hero-cue]');
-  const layers = Array.from(sky.querySelectorAll('.v-sky__layer')).map((el) => ({ el, id: el.dataset.layer, z: parseFloat(el.dataset.z) || 10 }));
-  const city = layers.find((l) => l.id === 'city') || layers[layers.length - 1];
+  const layers = Array.from(sky.querySelectorAll('.v-sky__layer')).map((el) => {
+    const z = parseFloat(el.dataset.z) || 10;
+    return { el, id: el.dataset.layer, zWide: z, zTall: parseFloat(el.dataset.zTall) || z, z };
+  });
+  const strip = layers.find((l) => l.id === 'strip') || layers[layers.length - 1];
+  const ground = layers.find((l) => l.id === 'ground');
 
-  // The city's scale at each stage boundary, converted to camera travel.
-  const cityScale = [1, 1.03, 1.22, 1.95, 2.12];
-  const travel = monotone([0, 0.2, 0.45, 0.75, 1], cityScale.map((s) => city.z * (1 - 1 / s)));
+  // The Strip's scale at each stage boundary, converted to camera travel. The
+  // first segment is never flat: the camera is moving from the first pixel.
+  const stops = [0, 0.2, 0.45, 0.75, 1];
+  const makeTravel = (scales) => monotone(stops, scales.map((s) => strip.z * (1 - 1 / s)));
+  const travelWide = makeTravel([1, 1.06, 1.17, 1.42, 1.6]);
+  const travelTall = makeTravel([1, 1.07, 1.2, 1.55, 1.85]);
 
   let g = null; // geometry at rest, in pin pixels
   const measure = () => {
@@ -64,11 +75,12 @@ export function createCamera(hero) {
     const ox = sl + anchor.offsetLeft, oy = st + anchor.offsetTop;
     const portrait = vh > vw;
     g = {
-      vw, vh, ox, oy, d: anchor.offsetWidth,
+      vw, vh, ox, oy, d: anchor.offsetWidth, portrait,
       box: { l: sl, t: st, r: sl + sw, b: st + sh },
       // Where the camera settles the Sphere on screen.
-      tx: vw * (portrait ? 0.5 : 0.55), ty: vh * (portrait ? 0.5 : 0.54),
+      tx: vw * (portrait ? 0.5 : 0.55), ty: vh * (portrait ? 0.6 : 0.54),
     };
+    for (const l of layers) l.z = portrait ? l.zTall : l.zWide;
   };
   measure();
 
@@ -85,57 +97,60 @@ export function createCamera(hero) {
   let pointer = { x: 0, y: 0 };
   const setPointer = (x, y) => { pointer = { x, y }; };
 
-  const state = { p: 0, sphere: { x: 0, y: 0, r: 0 }, energy: 0 };
+  const state = { p: 0, sphere: { x: 0, y: 0, r: 0 }, energy: 0, ground: 1 };
 
   function update(p) {
     if (!g) measure();
-    const d = travel(p);
-    const k = smooth(seg(p, 0.22, 0.8));
+    const d = (g.portrait ? travelTall : travelWide)(p);
+    // The pan toward the Sphere starts at once, then settles by 80%.
+    const t = seg(p, 0, 0.8);
+    const k = 0.3 * t + 0.7 * smooth(t);
     const pan = { x: (g.tx - g.ox) * k, y: (g.ty - g.oy) * k };
     const minS = cover(pan);
     for (const l of layers) {
       let s = l.z / Math.max(0.05, l.z - d);
-      if (l.id !== 'ground') s = Math.max(s, minS);
+      if (l !== ground) s = Math.max(s, minS);
       // Pointer depth (desktop only): near layers shift a little more.
       const pd = 9 / l.z;
       const x = pan.x - pointer.x * pd * 6, y = pan.y - pointer.y * pd * 3.5;
       l.el.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0) scale(${s.toFixed(4)})`;
-      if (l.id === 'ground') {
+      if (l === ground) {
         // The desert floor passes the viewer: gone before it would reach the lens.
-        const fade = 1 - seg(s, 2.1, 3.1);
+        const fade = 1 - smooth(seg(s, 1.9, 2.9));
         l.el.style.opacity = fade.toFixed(3);
         l.el.style.visibility = fade <= 0.001 ? 'hidden' : '';
+        state.ground = fade;
       }
     }
-    const sCity = city.z / Math.max(0.05, city.z - d);
+    const sStrip = strip.z / Math.max(0.05, strip.z - d);
 
-    // The headline lifts away on its own; the copy and actions sink with the desert.
+    // The headline drifts up from the first pixel, then lifts away; the copy and
+    // actions sink with the desert. Both stay readable through the first 20%.
     if (head) {
-      const up = easeOut(seg(p, 0.2, 0.45));
       const o = 1 - smooth(seg(p, 0.2, 0.34));
-      head.style.transform = `translate3d(0, ${(-(seg(p, 0, 0.2) * 1.2 + up * 10) * g.vh / 100).toFixed(1)}px, 0)`;
+      head.style.transform = `translate3d(0, ${(-easeOut(seg(p, 0, 0.45)) * 8 * g.vh / 100).toFixed(1)}px, 0)`;
       head.style.opacity = o.toFixed(3);
       head.style.visibility = o <= 0.001 ? 'hidden' : '';
     }
     if (base) {
       const o = 1 - smooth(seg(p, 0.18, 0.34));
-      base.style.transform = `translate3d(0, ${(easeOut(seg(p, 0.17, 0.42)) * 12 * g.vh / 100).toFixed(1)}px, 0)`;
+      base.style.transform = `translate3d(0, ${(easeOut(seg(p, 0, 0.42)) * 7 * g.vh / 100).toFixed(1)}px, 0)`;
       base.style.opacity = o.toFixed(3);
       base.style.visibility = o <= 0.001 ? 'hidden' : '';
     }
     if (cue) cue.style.opacity = (1 - seg(p, 0, 0.07)).toFixed(3);
 
-    // Night closes in around the Sphere.
+    // Night closes in around the Sphere, so its light reads against the dark.
     const sx = g.ox + pan.x, sy = g.oy + pan.y;
     if (iris) {
       const ik = seg(p, 0.7, 1);
-      iris.style.opacity = smooth(seg(p, 0.68, 0.88)).toFixed(3);
-      iris.style.transform = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0) scale(${(3.4 - smooth(ik) * 2.6).toFixed(3)})`;
+      iris.style.opacity = (smooth(seg(p, 0.66, 0.9)) * (g.portrait ? 0.82 : 0.92)).toFixed(3);
+      iris.style.transform = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0) scale(${(3.6 - smooth(ik) * 2.5).toFixed(3)})`;
     }
 
     state.p = p;
-    state.sphere = { x: sx, y: sy, r: (g.d / 2) * sCity };
-    state.energy = 0.82 + seg(p, 0.4, 0.75) * 0.18 + seg(p, 0.75, 0.95) * 0.35;
+    state.sphere = { x: sx, y: sy, r: (g.d / 2) * sStrip };
+    state.energy = 0.8 + seg(p, 0.3, 0.7) * 0.25 + seg(p, 0.7, 0.95) * 0.2;
     return state;
   }
 

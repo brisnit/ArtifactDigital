@@ -88,21 +88,23 @@ export interface Slot {
  * Positions are measured from the source art, as fractions of its size
  * (x and diameter of width, y of height).
  *
- * Depth: `layers` lists the scene from far to near. `z` is each layer's
- * distance from the camera; as the camera travels toward the Sphere, a layer
- * scales by z / (z − travel), so near layers grow and pass the viewer while far
- * ones barely move. Every layer only translates and scales uniformly.
+ * Depth: `layers` lists the scene from far to near, six aligned layers in all
+ * (five pictures plus the Sphere's matte). `z` is each layer's distance from
+ * the camera; as the camera travels toward the Sphere, a layer scales by
+ * z / (z − travel), so near layers grow and pass the viewer while far ones
+ * barely move. Every layer only translates and scales uniformly.
  *
- * Today two layers are cut from the flat composite (`far`: sky and mountains;
- * `near`: the city, with the desert floor reused as `ground` through a mask).
- * The dedicated renders in VEGAS_ART_DIRECTION.md slot in by setting `file`:
- * 'mountains' and 'sprawl' are reserved for them and render once they have one.
+ * TEMPORARY: today every layer is cut from the one approved composite (which
+ * stays untouched as skyline-<kind>-<w>). The production renders listed in
+ * VEGAS_ART_DIRECTION.md replace them file for file: same names, same sizes.
  */
 export interface SkylineLayer {
-  id: 'far' | 'mountains' | 'city' | 'sprawl' | 'ground';
-  /** File stem under the orientation's base, e.g. 'near' → skyline-desktop-near-<w>. null: not produced yet. */
-  file: string | null;
+  id: 'sky' | 'mountains' | 'strip' | 'sprawl' | 'ground';
+  /** File stem under the orientation's base, e.g. 'strip' → skyline-desktop-strip-<w>. */
+  file: string;
   z: number;
+  /** Depth on portrait screens, where the camera travels further: keeps the near layers in frame longer. */
+  zTall?: number;
 }
 
 export const SKYLINE = {
@@ -113,8 +115,10 @@ export const SKYLINE = {
     height: 992,
     /** `base`: where the buildings in front start to cover it, as a fraction of its radius below centre. */
     sphere: { x: 0.6211, y: 0.6653, d: 0.0955, base: 0.36 },
-    /** The desert floor's mask: transparent above the first value, opaque below the second. */
-    groundMask: [0.715, 0.75] as [number, number],
+    /** The road across the desert, horizon to viewer (points as [x, y] fractions), for the headlights. */
+    road: [[0.6274, 0.7863], [0.6557, 0.8417], [0.6936, 0.8821], [0.7566, 0.9173], [0.8386, 0.9526], [0.9016, 0.9829], [0.9458, 1.0]],
+    /** Half the road's width at the bottom of the frame, as a fraction of the art's width. */
+    roadHalf: 0.05,
   },
   mobile: {
     base: '/images/vegas/hero/skyline-mobile',
@@ -122,16 +126,18 @@ export const SKYLINE = {
     width: 862,
     height: 1825,
     sphere: { x: 0.6530, y: 0.6078, d: 0.1676, base: 0.31 },
-    groundMask: [0.655, 0.72] as [number, number],
+    road: [[0.522, 0.664], [0.615, 0.677], [0.673, 0.690], [0.719, 0.704], [0.812, 0.718], [0.905, 0.728], [1.0, 0.734]],
+    roadHalf: 0.016,
   },
   layers: [
-    { id: 'far', file: 'far', z: 22 },
-    { id: 'mountains', file: null, z: 9 },
-    { id: 'city', file: 'near', z: 3.4 },
-    { id: 'sprawl', file: null, z: 2.4 },
-    /** The desert floor: the near layer again, masked to below `groundMask`. */
-    { id: 'ground', file: 'near', z: 1.45 },
+    { id: 'sky', file: 'sky', z: 20 },
+    { id: 'mountains', file: 'mountains', z: 8 },
+    { id: 'strip', file: 'strip', z: 3.4 },
+    { id: 'sprawl', file: 'sprawl', z: 2.5, zTall: 2.9 },
+    { id: 'ground', file: 'ground', z: 1.25, zTall: 1.6 },
   ] as SkylineLayer[],
+  /** The sixth layer: where the Sphere's own surface shows (white, with alpha), framed on the Sphere. */
+  sphereMatte: 'sphere-matte',
   /** Edge colours of the art, used to fill any area the picture doesn't cover. */
   skyColor: '#0b0212',
   groundColor: '#020102',

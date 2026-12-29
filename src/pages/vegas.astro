@@ -69,9 +69,9 @@ const jsonLd = {
   <Fragment slot="head">
     <script is:inline set:html={campaignBoot} />
     {/* The skyline is the hero's largest paint: fetch its layers before CSS is parsed. */}
-    {(['near', 'far'] as const).map((file) => (['mobile', 'desktop'] as const).map((k) => (
+    {(['strip', 'sky'] as const).map((file) => (['mobile', 'desktop'] as const).map((k) => (
       <link rel="preload" as="image" type="image/avif" media={k === 'mobile' ? '(orientation: portrait)' : '(orientation: landscape)'}
-        fetchpriority={file === 'near' ? 'high' : 'low'}
+        fetchpriority={file === 'strip' ? 'high' : 'low'}
         imagesrcset={SKYLINE[k].widths.map((w) => `${SKYLINE[k].base}-${file}-${w}.avif ${w}w`).join(', ')}
         imagesizes={`max(100vw, ${Math.round((SKYLINE[k].width / SKYLINE[k].height) * 100)}vh)`} />
     )))}

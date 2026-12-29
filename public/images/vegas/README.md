@@ -12,6 +12,6 @@ Current files:
 |---|---|---|
 | `ministry-*.webp` (5) | Cropped from the published case study image | Low resolution (194 × 408). Replace with real exports. |
 | `dropq-store.webp`, `dropq-order.webp` | Cropped from the published DropQ case image | OK |
-| `hero/skyline-*-far-*`, `hero/skyline-*-near-*` | Depth layers cut from the approved skyline art by `tools/vegas_hero_images.py` | In use (hero and closing band) |
-| `hero/skyline-<kind>-<width>.*` | The flat approved skyline, same tool | Source for the link-preview image; not loaded by the page |
+| `hero/skyline-*-{sky,mountains,strip,sprawl,ground}-*`, `hero/skyline-*-sphere-matte.webp` | Six aligned depth layers. **Temporary**: cut from the approved skyline art by `tools/vegas_hero_images.py`; production renders replace them file for file (`--layers`, see VEGAS_ART_DIRECTION.md) | In use (hero and closing band) |
+| `hero/skyline-<kind>-<width>.*` | The flat approved skyline, untouched, same tool | Source for the link-preview image; not loaded by the page |
 | `og-vegas.jpg` | Screenshot of the new hero | In use |

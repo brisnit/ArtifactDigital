@@ -3,7 +3,10 @@
 // One requestAnimationFrame loop turns scroll position into transforms and
 // opacity (and CSS custom properties: --qe, --b, --dawn, --page). No animation
 // library and no scroll hijacking: native scrolling stays native, which keeps
-// mobile Safari smooth and leaves the visitor in control.
+// mobile Safari smooth and leaves the visitor in control. The choreography's
+// progress follows the scroll position through a light critical damping
+// (~75 ms), so a quick thumb flick or a wheel notch reads as a deliberate move
+// rather than a jump; the page itself scrolls exactly as the visitor scrolls.
 //
 // Analytics: window.adEvent (defined in BaseLayout when Vercel Analytics is on)
 // receives only categories — never anything a visitor typed.
@@ -11,6 +14,7 @@
 import { createCamera } from './vegas-camera.js';
 import { createSphere } from './vegas-sphere.js';
 import { createParticles } from './vegas-particles.js';
+import { createRoad } from './vegas-road.js';
 import { initMagnetic } from './vegas-fx.js';
 
 const root = document.documentElement;
@@ -75,19 +79,29 @@ const portrait = () => window.innerHeight > window.innerWidth;
 
 const camera = !reduceMotion && hero ? createCamera(hero) : null;
 
+// The Sphere's and the road's geometry for this orientation.
+let geo = null;
+try { const d = JSON.parse(anchor.dataset.sphere); geo = portrait() ? d.m : d.d; } catch {}
+const small = () => portrait() || window.innerWidth < 760;
+
 let sphere = null;
 const screenEl = hero && $('[data-sphere-screen]', hero);
-if (camera && screenEl && anchor && !lowPower) {
-  let base = 0.34;
-  try { const d = JSON.parse(anchor.dataset.sphere); base = (portrait() ? d.m : d.d).base; } catch {}
-  sphere = createSphere(screenEl, anchor, { mobile: portrait() || window.innerWidth < 760, base });
+const stripImg = hero && $('img[data-art="strip"]', hero);
+if (camera && screenEl && anchor && geo && stripImg && !lowPower) {
+  sphere = createSphere(screenEl, anchor, { mobile: small(), geo, img: stripImg });
 }
 
 let particles = null;
 const particlesEl = question && $('[data-particles]', question);
 if (camera && particlesEl && !lowPower) {
   particles = createParticles(particlesEl, { field: $('[data-field]', question), mobile: window.innerWidth < 760 });
+  // Light separates from the art's own illuminated points.
+  if (sphere) sphere.ready.then((r) => { if (r && r.points) particles.setPoints(r.points); });
 }
+
+let road = null;
+const roadEl = hero && $('[data-road]', hero);
+if (camera && roadEl && geo && !lowPower) road = createRoad(roadEl, { road: geo.road, half: geo.roadHalf, mobile: small() });
 
 let vh = window.innerHeight;
 let ticking = false;
@@ -100,8 +114,13 @@ function progressThrough(el, mode) {
   return clamp01((vh - r.top) / (r.height + vh)); // 0 entering, 1 leaving
 }
 
+// Damped progress: what the choreography shows, following what the scroll says.
+const shown = { p: -1, e: 0, q: 0 };
+let lastT = 0;
+const TAU_MS = 75;
+
 let heroOnScreen = true;
-function frame() {
+function frame(now = performance.now()) {
   ticking = false;
   const docH = document.documentElement.scrollHeight - vh;
   const page = clamp01(window.scrollY / Math.max(1, docH));
@@ -110,42 +129,57 @@ function frame() {
   if (!sent75 && page >= 0.75) { sent75 = true; track('vegas_scroll_75'); }
   if (reduceMotion) return;
 
-  let p = 0, cam = null;
-  if (hero) {
-    p = progressThrough(hero, 'pinned');
-    if (camera && heroOnScreen) cam = camera.update(p);
-    if (sphere && cam) sphere.setEnergy(cam.energy);
-  }
-  let e = 0, q = 0;
+  // Targets from the scroll position.
+  let tp = 0, te = 0, tq = 0, hr = null;
+  if (hero) { tp = progressThrough(hero, 'pinned'); hr = hero.getBoundingClientRect(); }
   if (question && hero) {
     const qr = question.getBoundingClientRect();
-    const hr = hero.getBoundingClientRect();
     // The question overlaps the hero's tail: 0 as the hero releases, 1 as the question pins.
     const overlap = Math.max(0, hr.bottom - qr.top);
     const startTop = Math.max(1, vh - overlap);
-    e = p < 1 ? 0 : clamp01(1 - qr.top / startTop);
-    q = progressThrough(question, 'pinned');
+    te = tp < 1 ? 0 : clamp01(1 - qr.top / startTop);
+    tq = progressThrough(question, 'pinned');
+  }
+  // Follow them, critically damped (the very first frame starts on target).
+  const dt = lastT ? Math.min(80, now - lastT) : 16;
+  lastT = now;
+  const k = 1 - Math.exp(-dt / TAU_MS);
+  if (shown.p < 0) { shown.p = tp; shown.e = te; shown.q = tq; }
+  shown.p += (tp - shown.p) * k; shown.e += (te - shown.e) * k; shown.q += (tq - shown.q) * k;
+  const far = Math.abs(tp - shown.p) + Math.abs(te - shown.e) + Math.abs(tq - shown.q);
+  if (far < 0.0004) { shown.p = tp; shown.e = te; shown.q = tq; }
+  const p = shown.p, e = shown.e, q = shown.q;
+
+  let cam = null;
+  if (camera && heroOnScreen) cam = camera.update(p);
+  if (sphere && cam) sphere.setEnergy(cam.energy);
+  if (question && hero) {
     question.style.setProperty('--qe', (p < 1 ? 0 : e).toFixed(4));
 
     // The story lands one line at a time.
     if (opener) opener.classList.toggle('is-shown', q > 0.06);
     const step = (q - 0.16) / 0.62;
-    const now = Math.floor(step * beats.length + 0.0001);
+    const now2 = Math.floor(step * beats.length + 0.0001);
     beats.forEach((b, i) => {
-      b.classList.toggle('is-shown', step >= 0 && i <= now);
-      b.classList.toggle('is-now', step >= 0 && i === Math.min(now, beats.length - 1) && q < 0.84);
+      b.classList.toggle('is-shown', step >= 0 && i <= now2);
+      b.classList.toggle('is-now', step >= 0 && i === Math.min(now2, beats.length - 1) && q < 0.84);
     });
     if (qClose) qClose.classList.toggle('is-shown', q > 0.82);
 
     if (particles) {
-      // The Sphere's live position on screen (camera, drift and scroll included).
+      // The Sphere's position on screen (camera and drift included). Once the
+      // hero releases, its light stays with the viewer instead of scrolling away.
       const ar = anchor ? anchor.getBoundingClientRect() : null;
-      const sp = ar ? { x: ar.left + ar.width / 2, y: ar.top + ar.height / 2, r: ar.width / 2 } : null;
+      const held = Math.max(0, vh - hr.bottom);
+      const sp = ar ? { x: ar.left + ar.width / 2, y: ar.top + ar.height / 2 + held, r: ar.width / 2 } : null;
       particles.set({ p, e, q, sphere: sp });
     }
   }
   if (britt) britt.style.setProperty('--b', progressThrough(britt).toFixed(4));
   if (invite) invite.style.setProperty('--dawn', clamp01(progressThrough(invite) * 1.6 - 0.2).toFixed(4));
+
+  // Keep following until the choreography has caught up with the scroll.
+  if (far >= 0.0004) { ticking = true; requestAnimationFrame(frame); } else { lastT = 0; }
 }
 const requestFrame = () => { if (!ticking) { ticking = true; requestAnimationFrame(frame); } };
 window.addEventListener('scroll', requestFrame, { passive: true });
@@ -153,6 +187,7 @@ window.addEventListener('resize', () => {
   vh = window.innerHeight;
   if (camera) camera.measure();
   if (particles) particles.resize();
+  if (road) road.resize();
   requestFrame();
 }, { passive: true });
 frame();
@@ -161,17 +196,21 @@ frame();
 if (hero && 'IntersectionObserver' in window) {
   new IntersectionObserver(([en]) => {
     heroOnScreen = en.isIntersecting;
-    if (sphere) (heroOnScreen && !document.hidden ? sphere.start : sphere.stop)();
+    const on = heroOnScreen && !document.hidden;
+    if (sphere) (on ? sphere.start : sphere.stop)();
+    if (road) (on ? road.start : road.stop)();
     requestFrame();
   }, { threshold: 0 }).observe(hero);
 }
 document.addEventListener('visibilitychange', () => {
-  if (!sphere) return;
-  if (document.hidden) sphere.stop(); else if (heroOnScreen) sphere.start();
+  for (const x of [sphere, road]) {
+    if (!x) continue;
+    if (document.hidden) x.stop(); else if (heroOnScreen) x.start();
+  }
 });
 // Start the screen after first paint, so it never competes with the hero's LCP.
 if (sphere) {
-  const go = () => { if (heroOnScreen && !document.hidden) sphere.start(); };
+  const go = () => { if (heroOnScreen && !document.hidden) { sphere.start(); if (road) road.start(); } };
   if ('requestIdleCallback' in window) requestIdleCallback(go, { timeout: 1200 }); else setTimeout(go, 600);
 }
 
