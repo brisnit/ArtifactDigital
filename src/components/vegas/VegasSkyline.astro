@@ -17,7 +17,7 @@
 // from either side, so the Luxor and the Strat stay in frame on 4:3 screens.
 // Sizing uses container query units, so the Sphere and stars can be placed in
 // the picture's own coordinates.
-import { SKYLINE } from '../../data/vegas';
+import { SKYLINE, SUNRISE } from '../../data/vegas';
 
 interface Props {
   variant?: 'hero' | 'closing';
@@ -27,6 +27,11 @@ const hero = variant === 'hero';
 
 const D = SKYLINE.desktop;
 const M = SKYLINE.mobile;
+// The closing scene uses the production sunrise layers once they exist (same
+// layer names, same composition); until then the night layers + a CSS grade.
+const sunriseArt = !hero && SUNRISE.ready;
+const LD = sunriseArt ? { ...D, base: SUNRISE.desktop.base, widths: SUNRISE.desktop.widths } : D;
+const LM = sunriseArt ? { ...M, base: SUNRISE.mobile.base, widths: SUNRISE.mobile.widths } : M;
 const set = (base: string, file: string, widths: number[], ext: string) => widths.map((w) => `${base}-${file}-${w}.${ext} ${w}w`).join(', ');
 // The stage is at least as wide as the viewport, and on wide screens as wide as
 // the viewport's height times the art's aspect ratio.
@@ -34,7 +39,7 @@ const sizesD = `max(100vw, ${Math.round((D.width / D.height) * 100)}vh)`;
 const sizesM = `max(100vw, ${Math.round((M.width / M.height) * 100)}vh)`;
 const layers = SKYLINE.layers;
 
-// --- Deterministic stars and motes (identical on every build) ---------------
+// --- Deterministic stars (identical on every build) ---------------------------
 function rng(seed: number) {
   return () => {
     seed |= 0; seed = (seed + 0x6d2b79f5) | 0;
@@ -48,13 +53,6 @@ const sr = rng(hero ? 5 : 9);
 const stars = Array.from({ length: hero ? 70 : 40 }, () => ({
   x: r1(sr() * 100), y: r1(sr() ** 1.5 * 100), s: r1(0.6 + sr() * 1.2), o: r1(0.25 + sr() * 0.55), tw: sr() < 0.18, d: r1(sr() * 6),
 }));
-// The closing band keeps its warm motes; in the hero, particles are drawn by canvas.
-const mr = rng(17);
-const motes = hero ? [] : Array.from({ length: 14 }, () => ({
-  x: r1(mr() * 100), y: r1(45 + mr() * 55), s: r1(1.2 + mr() * 2.2), dur: r1(16 + mr() * 18), delay: r1(-mr() * 30),
-  drift: r1((mr() - 0.5) * 60), warm: mr() < 0.78,
-}));
-
 const pct = (n: number) => `${+(n * 100).toFixed(3)}%`;
 const cssVars = [
   `--sky-top:${SKYLINE.skyColor}`, `--sky-bottom:${SKYLINE.groundColor}`,
@@ -66,26 +64,26 @@ const cssVars = [
 const geo = (k: typeof D) => ({ ...k.sphere, matte: `${k.base}-${SKYLINE.sphereMatte}.webp`, road: k.road, roadHalf: k.roadHalf });
 const sphereData = JSON.stringify({ d: geo(D), m: geo(M) });
 ---
-<div class:list={['v-sky', `v-sky--${variant}`]} style={cssVars} aria-hidden="true" data-sky={variant}>
+<div class:list={['v-sky', `v-sky--${variant}`, sunriseArt && 'v-sky--sunrise-art']} style={cssVars} aria-hidden="true" data-sky={variant}>
   <div class="v-sky__stage">
     <div class="v-sky__cam">
       {layers.map((layer, i) => (
         <div class:list={['v-sky__layer', `v-sky__layer--${layer.id}`]} data-layer={layer.id} data-z={layer.z} data-z-tall={layer.zTall ?? layer.z}>
           <picture>
-            <source media="(orientation: portrait)" type="image/avif" srcset={set(M.base, layer.file!, M.widths, 'avif')} sizes={sizesM} />
-            <source media="(orientation: portrait)" type="image/webp" srcset={set(M.base, layer.file!, M.widths, 'webp')} sizes={sizesM} />
-            <source type="image/avif" srcset={set(D.base, layer.file!, D.widths, 'avif')} sizes={sizesD} />
-            <source type="image/webp" srcset={set(D.base, layer.file!, D.widths, 'webp')} sizes={sizesD} />
+            <source media="(orientation: portrait)" type="image/avif" srcset={set(LM.base, layer.file!, LM.widths, 'avif')} sizes={sizesM} />
+            <source media="(orientation: portrait)" type="image/webp" srcset={set(LM.base, layer.file!, LM.widths, 'webp')} sizes={sizesM} />
+            <source type="image/avif" srcset={set(LD.base, layer.file!, LD.widths, 'avif')} sizes={sizesD} />
+            <source type="image/webp" srcset={set(LD.base, layer.file!, LD.widths, 'webp')} sizes={sizesD} />
             <img
-              src={`${D.base}-${layer.file}-${D.width}.webp`} alt="" width={D.width} height={D.height} decoding="async"
+              src={`${LD.base}-${layer.file}-${LD.widths[LD.widths.length - 1]}.webp`} alt="" width={D.width} height={D.height} decoding="async"
               loading={hero ? 'eager' : 'lazy'}
               fetchpriority={hero ? (layer.id === 'strip' ? 'high' : 'low') : undefined}
               data-art={layer.id}
             />
           </picture>
           {/* Closing: sunrise inside the sky layer, behind the mountains (a temporary grade). */}
-          {!hero && i === 0 && <span class="v-sky__dawn"></span>}
-          {!hero && i === 0 && <span class="v-sky__sun"></span>}
+          {!hero && i === 0 && !sunriseArt && <span class="v-sky__dawn"></span>}
+          {!hero && i === 0 && (!sunriseArt || SUNRISE.sunGlow) && <span class="v-sky__sun"></span>}
           {hero && i === 0 && (
             <div class="v-sky__stars">
               {stars.map((s) => (
@@ -100,13 +98,6 @@ const sphereData = JSON.stringify({ d: geo(D), m: geo(M) });
     </div>
   </div>
   {hero && <canvas class="v-sky__screen" data-sphere-screen width="2" height="2"></canvas>}
-  {motes.length > 0 && (
-    <div class="v-sky__motes">
-      {motes.map((m) => (
-        <span class:list={[m.warm ? 'is-warm' : 'is-pink']} style={`left:${m.x}%;top:${m.y}%;--s:${m.s}px;--dur:${m.dur}s;--delay:${m.delay}s;--drift:${m.drift}px`}></span>
-      ))}
-    </div>
-  )}
   {hero && <div class="v-sky__iris" data-iris></div>}
   <div class="v-sky__shade"></div>
 </div>

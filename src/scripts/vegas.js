@@ -61,6 +61,9 @@ const britt = $('[data-scrub="britt"]');
 const invite = $('[data-scrub="invite"]');
 const capsSection = $('[data-caps]');
 const glass = $('[data-glass]');
+const photo = $('[data-reveal-photo]');
+let photoR = 0;
+const envs = $$('[data-env]').map((el) => ({ el, move: el.firstElementChild, k: +el.dataset.parallax || 0 })).filter((e) => e.k && e.move);
 const bar = $('[data-bar]');
 const opener = $('.v-question__opener');
 const beats = $$('.v-beat');
@@ -178,6 +181,19 @@ function frame(now = performance.now()) {
     }
   }
   if (britt) britt.style.setProperty('--b', progressThrough(britt).toFixed(4));
+  if (photo) {
+    // The portrait opens as it rises into view, then stays open.
+    const pr = photo.getBoundingClientRect();
+    const r = clamp01((vh - pr.top) / (vh * 0.55));
+    if (r > photoR) { photoR = r; photo.style.setProperty('--reveal', (1 - Math.pow(1 - r, 3)).toFixed(4)); }
+  }
+  // Environments drift a little against the scroll, each at its own rate.
+  for (const en of envs) {
+    const r = en.el.parentElement.getBoundingClientRect();
+    if (r.bottom < -vh * 0.2 || r.top > vh * 1.2) continue;
+    const t = clamp01((vh - r.top) / (r.height + vh)) - 0.5;
+    en.move.style.setProperty('--env-y', `${(-t * en.k * vh).toFixed(1)}px`);
+  }
   // The reflection crosses the glass as the capabilities pass.
   if (glass && capsSection) glass.style.setProperty('--gx', progressThrough(capsSection).toFixed(4));
   if (invite) {
@@ -281,7 +297,6 @@ if (reduceMotion || !('IntersectionObserver' in window)) {
 const caps = $$('.v-cap');
 const capVisuals = $$('[data-cap-visual]');
 const demoCtls = $$('[data-demo]');
-const capLabel = $('[data-cap-label]');
 let activeCap = caps[0] ? caps[0].dataset.cap : '';
 const visualFor = (id) => capVisuals.find((v) => v.dataset.capVisual === id);
 const rangeFor = (id) => $(`[data-demo-range="${id}"]`);
@@ -301,15 +316,15 @@ function setCap(id) {
   caps.forEach((c) => {
     const on = c.dataset.cap === id;
     c.classList.toggle('is-active', on);
-    const b = $('[data-cap-btn]', c);
-    if (b) b.setAttribute('aria-pressed', on ? 'true' : 'false');
-    if (on && capLabel) capLabel.textContent = `${$('.v-cap__num', c).textContent} · ${$('.v-cap__title', c).textContent}`;
   });
+  // Both the discipline headings and the phone tabs say which one is showing.
+  $$('[data-cap-btn]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.capBtn === id ? 'true' : 'false'));
   capVisuals.forEach((v) => v.classList.toggle('is-active', v.dataset.capVisual === id));
   demoCtls.forEach((d) => d.classList.toggle('is-active', d.dataset.demo === id));
   playDemo(id);
 }
 $$('[data-cap-btn]').forEach((b) => b.addEventListener('click', () => { activeCap = ''; setCap(b.dataset.capBtn); }));
+const phoneCaps = window.matchMedia('(max-width: 900px)');
 const demoed = new Set();
 $$('[data-demo-range]').forEach((r) => {
   const v = visualFor(r.dataset.demoRange);
@@ -320,6 +335,7 @@ $$('[data-demo-range]').forEach((r) => {
 });
 if ('IntersectionObserver' in window && caps.length) {
   const capIO = new IntersectionObserver((entries) => {
+    if (phoneCaps.matches) return; // on phones the tabs choose
     entries.forEach((en) => { if (en.isIntersecting) setCap(en.target.dataset.cap); });
   }, { rootMargin: '-46% 0px -46% 0px' });
   caps.forEach((c) => capIO.observe(c));
@@ -346,42 +362,46 @@ if (work) {
   const seen = new Set();
   const viewed = (id, via) => { if (id && !seen.has(id)) { seen.add(id); track('vegas_project_view', { project: id, via }); } };
 
-  // Screens: a trio shows the chosen screen in the centre and its neighbours at
-  // the sides; a pair brings the chosen step of the flow to the front.
-  $$('[data-screens]', work).forEach((feat) => {
-    const btns = $$('[data-screen-btn]', feat);
-    const rig = $('.v-rig', feat);
+  // Screens. phone-trio: the chosen screen in the centre, its neighbours at
+  // the sides. phone-pair: the chosen step of the flow comes forward.
+  // devices: the chosen device comes to the front, the others either side.
+  $$('[data-screens]', work).forEach((show) => {
+    const btns = $$('[data-screen-btn]', show);
+    const rig = $('.v-rig', show);
+    const devs = $$('.v-dev', rig);
+    const layout = show.dataset.layout;
     const n = btns.length;
-    const show = (phone, k) => $$('[data-screen]', phone).forEach((im) => {
+    const showIn = (dev, k, speaks) => $$('[data-screen]', dev).forEach((im) => {
       const on = +im.dataset.screen === k;
       im.classList.toggle('is-on', on);
-      if (phone.dataset.slot === 'main') im.setAttribute('aria-hidden', on ? 'false' : 'true');
+      if (speaks) im.setAttribute('aria-hidden', on ? 'false' : 'true');
     });
+    const place = (i) => {
+      if (layout !== 'devices') return;
+      devs.forEach((d, k) => {
+        const pos = ['front', 'left', 'right'][(k - i + devs.length) % devs.length] || 'rest';
+        d.dataset.pos = pos;
+        d.setAttribute('aria-hidden', pos === 'front' ? 'false' : 'true');
+      });
+    };
     const select = (i) => {
       btns.forEach((b, k) => b.setAttribute('aria-pressed', k === i ? 'true' : 'false'));
-      if (rig.classList.contains('v-rig--trio')) {
-        $$('.v-phone', rig).forEach((ph) => {
-          const off = { prev: -1, main: 0, next: 1 }[ph.dataset.slot] || 0;
-          show(ph, (i + off + n) % n);
+      if (layout === 'phone-trio') {
+        devs.forEach((d) => {
+          const off = { prev: -1, main: 0, next: 1 }[d.dataset.slot] || 0;
+          showIn(d, (i + off + n) % n, d.dataset.slot === 'main');
         });
+      } else if (layout === 'phone-pair') {
+        rig.classList.toggle('is-swap', i % 2 === 1);
+        const target = devs[i % 2];
+        if (target) showIn(target, i, true);
       } else {
-        rig.classList.toggle('is-swap', i === 1);
+        place(i);
       }
-      viewed(feat.dataset.projectView, 'screens');
+      viewed(show.dataset.projectView, 'screens');
     };
     btns.forEach((b, i) => b.addEventListener('click', () => select(i)));
-    // Hidden screens in the centre phone are not read out.
-    $$('.v-phone[data-slot="main"] [data-screen]', feat).forEach((im) => im.setAttribute('aria-hidden', im.classList.contains('is-on') ? 'false' : 'true'));
-  });
-
-  // Problem / Solution / Outcome
-  $$('[data-pso]', work).forEach((box) => {
-    const pso = $$('[data-pso-btn]', box);
-    const texts = $$('[data-pso-text]', box);
-    pso.forEach((b) => b.addEventListener('click', () => {
-      pso.forEach((x) => x.setAttribute('aria-pressed', x === b ? 'true' : 'false'));
-      texts.forEach((t) => t.classList.toggle('is-on', t.dataset.psoText === b.dataset.psoBtn));
-    }));
+    place(0);
   });
 
   // Restrained tilt toward the pointer (desktop)
@@ -405,6 +425,13 @@ if (work) {
     $$('[data-project-view]', work).forEach((el) => pIO.observe(el));
   }
   $$('[data-case]', work).forEach((a) => a.addEventListener('click', () => track('vegas_case_click', { project: a.dataset.case })));
+  $$('[data-project-cta]', work).forEach((a) => a.addEventListener('click', () => track('vegas_project_cta', { project: a.dataset.projectCta })));
+
+  // Studio entries: open on wide screens, a tap away on phones (a shorter scroll).
+  const wide = window.matchMedia('(min-width: 901px)');
+  const openEntries = () => $$('[data-entry-more]', work).forEach((d) => { d.open = wide.matches; });
+  openEntries();
+  wide.addEventListener?.('change', openEntries);
 }
 
 // ---------------------------------------------------------------------------
@@ -449,6 +476,38 @@ $$('[data-linkedin]').forEach((a) => a.addEventListener('click', () => track('ve
 $$('[data-email]').forEach((a) => a.addEventListener('click', () => track('vegas_email_click', { location: a.dataset.email })));
 
 // ---------------------------------------------------------------------------
+// Menu: four destinations and the primary action. Esc or a click outside
+// closes it; focus returns to the button.
+// ---------------------------------------------------------------------------
+const menuBtn = $('[data-menu-btn]');
+const menu = $('[data-menu]');
+if (menuBtn && menu) {
+  const isOpen = () => !menu.hidden;
+  const close = (refocus = true) => {
+    if (!isOpen()) return;
+    menu.hidden = true; menuBtn.setAttribute('aria-expanded', 'false');
+    if (refocus) menuBtn.focus({ preventScroll: true });
+  };
+  const open = () => {
+    menu.hidden = false; menuBtn.setAttribute('aria-expanded', 'true');
+    $('a, button', menu)?.focus({ preventScroll: true });
+    track('vegas_menu_open');
+  };
+  menuBtn.addEventListener('click', () => (isOpen() ? close() : open()));
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && isOpen()) { e.preventDefault(); close(); } });
+  document.addEventListener('pointerdown', (e) => { if (isOpen() && !menu.contains(e.target) && !menuBtn.contains(e.target)) close(false); });
+  menu.addEventListener('focusout', (e) => { if (isOpen() && e.relatedTarget && !menu.contains(e.relatedTarget) && e.relatedTarget !== menuBtn) close(false); });
+  $$('a, button', menu).forEach((el) => el.addEventListener('click', () => close(false)));
+}
+// In-page destinations: native jump (pinned sections included), then focus
+// the destination so keyboard and screen-reader users land there too.
+$$('[data-nav]').forEach((a) => a.addEventListener('click', () => {
+  const id = a.getAttribute('href').slice(1);
+  track('vegas_nav_click', { target: id });
+  requestAnimationFrame(() => document.getElementById(id)?.focus({ preventScroll: true }));
+}));
+
+// ---------------------------------------------------------------------------
 // Share / copy
 // ---------------------------------------------------------------------------
 const toastEl = $('[data-toast]');
@@ -487,10 +546,20 @@ $$('[data-copy]').forEach((b) => b.addEventListener('click', async () => { await
 // ---------------------------------------------------------------------------
 const dock = $('[data-dock]');
 if (dock && 'IntersectionObserver' in window) {
+  // After the hero; never at the form; and never while an equivalent inline
+  // action is on screen, so there is only ever one meeting button in view.
   let pastHero = false, atForm = false;
-  const sync = () => dock.classList.toggle('is-on', pastHero && !atForm);
+  const inline = new Set();
+  const sync = () => dock.classList.toggle('is-on', pastHero && !atForm && inline.size === 0);
   new IntersectionObserver(([e]) => { pastHero = !e.isIntersecting && e.boundingClientRect.top < 0; sync(); }, { threshold: 0, rootMargin: '-60% 0px 0px 0px' }).observe(hero || document.body);
   new IntersectionObserver(([e]) => { atForm = e.isIntersecting; sync(); }, { threshold: 0.05 }).observe($('#invite'));
+  const ctaIO = new IntersectionObserver((entries) => {
+    entries.forEach((e) => { if (e.isIntersecting) inline.add(e.target); else inline.delete(e.target); });
+    sync();
+  }, { threshold: 0, rootMargin: '0px 0px -90px 0px' });
+  $$('[data-meeting], [data-project-cta], .v-way__go, .v-consult [href="#contact"]')
+    .filter((el) => !el.closest('[data-dock], [data-bar], [data-menu]'))
+    .forEach((el) => ctaIO.observe(el));
 }
 
 // ---------------------------------------------------------------------------

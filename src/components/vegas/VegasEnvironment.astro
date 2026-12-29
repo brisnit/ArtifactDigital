@@ -1,0 +1,49 @@
+---
+// One environment layer: a photograph behind a section, with its own position,
+// scale, opacity, parallax, overlay and mobile alternative (ENVIRONMENTS in
+// src/data/vegas.ts). It sits behind the section's content, feathered at both
+// edges, and moves a little against the scroll (vegas.js reads data-parallax).
+// Until a production image is set it renders the environment's temporary
+// treatment; with neither, only the overlay's light.
+import { ENVIRONMENTS, type EnvId } from '../../data/vegas';
+
+interface Props { id: EnvId; class?: string }
+const { id, class: extra } = Astro.props;
+const env = ENVIRONMENTS[id];
+
+const set = (base: string, widths: number[], ext: string) => widths.map((w) => `${base}-${w}.${ext} ${w}w`).join(', ');
+const hasProd = !!env.desktop;
+const tmp = env.temporary;
+
+const style = [
+  `--env-pos:${env.position}`,
+  `--env-pos-m:${env.positionMobile ?? env.position}`,
+  `--env-scale:${env.scale}`,
+  `--env-op:${env.opacity}`,
+  `--env-op-m:${env.opacityMobile ?? env.opacity}`,
+  `--env-fade-t:${env.fade[0]}%`,
+  `--env-fade-b:${env.fade[1]}%`,
+  `--env-overlay:${env.overlay}`,
+  env.extent ? `--env-extent:${env.extent}` : '',
+  tmp?.filter && !hasProd ? `--env-filter:${tmp.filter}` : '',
+].filter(Boolean).join(';');
+---
+<div class:list={['v-env', `v-env--${env.anchor}`, `v-env--${id}`, extra]} data-env={id} data-parallax={env.parallax} style={style} aria-hidden="true">
+  <div class="v-env__move">
+    {hasProd ? (
+      <picture>
+        {env.mobile && <source media="(orientation: portrait)" type="image/avif" srcset={set(env.mobile.base, env.mobile.widths, 'avif')} sizes="100vw" />}
+        {env.mobile && <source media="(orientation: portrait)" type="image/webp" srcset={set(env.mobile.base, env.mobile.widths, 'webp')} sizes="100vw" />}
+        <source type="image/avif" srcset={set(env.desktop!.base, env.desktop!.widths, 'avif')} sizes="100vw" />
+        <source type="image/webp" srcset={set(env.desktop!.base, env.desktop!.widths, 'webp')} sizes="100vw" />
+        <img class="v-env__img" src={`${env.desktop!.base}-${env.desktop!.widths[0]}.webp`} alt="" width={env.desktop!.width} height={env.desktop!.height} loading="lazy" decoding="async" />
+      </picture>
+    ) : tmp ? (
+      <picture>
+        {tmp.srcMobile && <source media="(orientation: portrait)" srcset={tmp.srcMobile} />}
+        <img class="v-env__img" src={tmp.src} alt="" width={tmp.width} height={tmp.height} loading="lazy" decoding="async" />
+      </picture>
+    ) : null}
+  </div>
+  <span class="v-env__light"></span>
+</div>

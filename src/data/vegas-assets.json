@@ -1,0 +1,6 @@
+{
+  "_note": "Written by tools/vegas_import_assets.py. Records the production images that have been imported; src/data/vegas.ts switches them on at build time. Do not edit by hand.",
+  "env": {},
+  "sunrise": null,
+  "screens": {}
+}

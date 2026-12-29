@@ -1,0 +1,100 @@
+---
+// The product showcase: one featured project in its own environment, with its
+// real screens in composed devices, project accent light, the challenge /
+// solution / outcome and a project inquiry. Driven entirely by the project's
+// data (PROJECTS[].showcase in src/data/vegas.ts); vegas.js handles screen
+// switching, tilt and view tracking.
+//
+// Layouts: phone-trio, phone-pair, devices (tablet kiosk, phone, browser…).
+// Only real, approved screens are ever shown. A showcase with no screens is
+// never rendered (see `visible`).
+import VegasEnvironment from './VegasEnvironment.astro';
+import { CTA, type Project } from '../../data/vegas';
+
+interface Props { project: Project; flip?: boolean }
+const { project: p, flip = false } = Astro.props;
+const layout = p.showcase.layout;
+const n = p.screens.length;
+
+// Which screen each device shows first, and its role.
+type Slot = { slot: string; device: 'phone' | 'tablet' | 'browser'; screen: number; front: boolean };
+let slots: Slot[] = [];
+if (layout === 'phone-trio') {
+  slots = [
+    { slot: 'prev', device: 'phone', screen: (n - 1) % n, front: false },
+    { slot: 'main', device: 'phone', screen: 0, front: true },
+    { slot: 'next', device: 'phone', screen: 1 % n, front: false },
+  ];
+} else if (layout === 'phone-pair') {
+  slots = [
+    { slot: 'a', device: 'phone', screen: 0, front: true },
+    { slot: 'b', device: 'phone', screen: 1 % n, front: false },
+  ];
+} else {
+  // One device per screen: the first is in front, the next two either side.
+  const pos = ['front', 'left', 'right', 'rest'];
+  slots = p.screens.map((s, i) => ({ slot: pos[Math.min(i, 3)], device: s.device ?? 'phone', screen: i, front: i === 0 }));
+}
+const srcset = (s: Project['screens'][number]) => (s.src2x ? `${s.src} 1x, ${s.src2x} 2x` : undefined);
+const first = p.screens[0];
+---
+<article
+  class:list={['v-show', `v-show--${p.id}`, `v-show--${layout}`, flip && 'is-flip']}
+  id={`work-${p.id}`} data-project-view={p.id} data-screens data-layout={layout}
+  style={`--tone:${p.tone};--ar:${first.width} / ${first.height}`}
+  aria-labelledby={`proj-${p.id}`}
+>
+  <div class="v-show__stage" data-tilt-area>
+    <VegasEnvironment id={p.showcase.environment} class="v-show__env" />
+    <span class="v-show__beam" aria-hidden="true"></span>
+    <div class:list={['v-rig', `v-rig--${layout}`]} data-tilt>
+      {slots.map((sl, si) => (
+        <div
+          class:list={['v-dev', `v-dev--${sl.device}`, `v-dev--${sl.slot}`]}
+          data-slot={sl.slot} data-dev={si}
+          aria-hidden={layout === 'phone-trio' && sl.slot !== 'main' ? 'true' : undefined}
+        >
+          <div class="v-dev__screen" style={layout === 'devices' ? `aspect-ratio:${p.screens[sl.screen].width} / ${p.screens[sl.screen].height}` : undefined}>
+            {layout === 'devices' ? (
+              <img class="v-dev__img is-on" src={p.screens[sl.screen].src} srcset={srcset(p.screens[sl.screen])} alt={p.screens[sl.screen].alt} width={p.screens[sl.screen].width} height={p.screens[sl.screen].height} loading="lazy" decoding="async" data-screen={sl.screen} />
+            ) : (
+              p.screens.map((s, k) => {
+                const on = k === sl.screen;
+                const speaks = layout === 'phone-trio' ? sl.slot === 'main' : k === sl.screen;
+                return <img class:list={['v-dev__img', on && 'is-on']} src={s.src} srcset={srcset(s)} alt={speaks ? s.alt : ''} aria-hidden={speaks && on ? undefined : 'true'} width={s.width} height={s.height} loading="lazy" decoding="async" data-screen={k} />;
+              })
+            )}
+          </div>
+        </div>
+      ))}
+    </div>
+    <span class="v-show__floor" aria-hidden="true"></span>
+  </div>
+
+  <div class="v-show__info">
+    <p class="v-proj__tags"><span class="v-tag v-tag--solid">{p.relationship}</span><span class="v-tag">{p.status}</span></p>
+    <h3 class="v-proj__name" id={`proj-${p.id}`}>{p.name}</h3>
+    <p class="v-proj__tagline">{p.tagline}</p>
+    <p class="v-proj__summary">{p.summary}</p>
+    {n > 1 && (
+      <div class:list={['v-screens', p.flow && 'v-screens--flow']} role="group" aria-label={p.flow ? `${p.name}: the journey` : `${p.name}: screens`}>
+        {p.screens.map((s, si) => (
+          <button type="button" class="v-screens__btn" aria-pressed={si === 0 ? 'true' : 'false'} data-screen-btn={si}>
+            {p.flow && <span class="v-screens__step" aria-hidden="true">{si + 1}</span>}{s.label}
+          </button>
+        ))}
+      </div>
+    )}
+    <dl class="v-story">
+      <div><dt>Challenge</dt><dd>{p.problem}</dd></div>
+      <div><dt>Solution</dt><dd>{p.solution}</dd></div>
+      <div><dt>Outcome</dt><dd>{p.outcome}</dd></div>
+    </dl>
+    <ul class="v-proj__caps">{p.capabilities.map((c) => <li>{c}</li>)}</ul>
+    <div class="v-show__actions">
+      <a class="v-btn v-btn--ghost v-btn--sm2 v-magnetic" href="#contact" data-interest={`like-${p.id}`} data-project-cta={p.id}>{CTA.project}</a>
+      {p.caseUrl && <a class="v-link" href={p.caseUrl} data-case={p.id}>View the case study</a>}
+      {p.liveUrl && <a class="v-link" href={p.liveUrl} target="_blank" rel="noopener">Visit the live product</a>}
+    </div>
+  </div>
+</article>

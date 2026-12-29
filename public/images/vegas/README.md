@@ -5,6 +5,7 @@ Images used by the CES 2027 page at `/vegas`.
 - Image slots are defined in `src/data/vegas.ts` (`ASSETS` for scenery and the portrait, each project's `screens` for product images).
 - To replace an image, put the new file here, then set its `src`, `width` and `height` in `src/data/vegas.ts`. Hero slots left as `null` keep their code-drawn fallback.
 - Sizes, crops and prompts for every slot are in `VEGAS_ART_DIRECTION.md` at the repo root.
+- **V6:** production environments (`env/<id>-{desktop,mobile}-<w>`), high-resolution screens (`screens/`) and the sunrise layers (`sunrise/`) are written here by `tools/vegas_import_assets.py`, never by hand. See `VEGAS_V6_ASSET_MANIFEST.md`.
 
 Current files:
 

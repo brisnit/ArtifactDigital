@@ -9,6 +9,8 @@ This document is the plan V5 was built from. It also lists the assets each secti
 needs: what is temporary in the preview, and what production should replace.
 The image specs and the six-layer hero pipeline are in `VEGAS_ART_DIRECTION.md`.
 
+> **V6:** the asset list here is superseded by `VEGAS_V6_ASSET_MANIFEST.md`, which has exact filenames, sizes, safe areas, prompts and a repeatable import (`tools/vegas_import_assets.py`). The storyboard itself still describes the page.
+
 ---
 
 ## The night, at a glance

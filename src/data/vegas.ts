@@ -9,6 +9,7 @@
 // Technology Association is implied anywhere: keep it that way.
 
 import { SITE } from './site';
+import IMPORTED from './vegas-assets.json';
 
 // ---------------------------------------------------------------------------
 // Campaign lifecycle
@@ -143,6 +144,132 @@ export const SKYLINE = {
   groundColor: '#020102',
 };
 
+// ---------------------------------------------------------------------------
+// Environments: the photographic layer behind each section, so the visitor
+// keeps travelling through Las Vegas between the opening and the sunrise.
+// Every environment is an independent background layer (VegasEnvironment.astro)
+// with its own position, scale, opacity, parallax, overlay and mobile
+// alternative. Until a production photograph is imported
+// (tools/vegas_import_assets.py, see VEGAS_V6_ASSET_MANIFEST.md), the
+// `temporary` treatment shows instead. The importer records each import in
+// vegas-assets.json and the photograph is switched on at the next build. Edges are feathered (`fade`) so no environment ends on a hard line.
+// ---------------------------------------------------------------------------
+export type EnvId = 'penthouse' | 'glass' | 'work-ministry' | 'work-dropq' | 'work-bitco' | 'work-fitbritt' | 'work-intelligence' | 'predawn' | 'morning';
+export interface EnvImage { base: string; widths: number[]; width: number; height: number }
+export interface Environment {
+  id: EnvId;
+  /** Production photograph (responsive AVIF + WebP at `<base>-<w>.<ext>`). null → the temporary treatment. */
+  desktop: EnvImage | null;
+  mobile: EnvImage | null;
+  /** Shown until production art exists. Derived from approved art or published imagery only. */
+  temporary: { src: string; srcMobile?: string; width: number; height: number; filter?: string } | null;
+  /** object-position of the image, desktop / mobile. */
+  position: string;
+  positionMobile?: string;
+  /** Extra scale (≥ 1); also the room the parallax moves within. */
+  scale: number;
+  opacity: number;
+  opacityMobile?: number;
+  /** How far the image travels against the scroll, as a fraction of the viewport height, across the section. 0 = still. */
+  parallax: number;
+  /** Where the layer sits in its section: the whole section, or a band from the top or the bottom. */
+  anchor: 'fill' | 'top' | 'bottom';
+  /** Height of the band when anchored (CSS length). */
+  extent?: string;
+  /** Feathered edges, % of the layer's height: [top, bottom]. */
+  fade: [number, number];
+  /** CSS backgrounds painted over the image (light, colour grade, legibility). */
+  overlay: string;
+}
+
+const BOKEH = { src: '/images/vegas/env/city-bokeh-1600.webp', srcMobile: '/images/vegas/env/city-bokeh-800.webp', width: 1600, height: 900 };
+
+export const ENVIRONMENTS: Record<EnvId, Environment> = {
+  penthouse: {
+    id: 'penthouse', desktop: null, mobile: null,
+    temporary: BOKEH,
+    position: '50% 58%', positionMobile: '50% 60%', scale: 1.14, opacity: 0.42, opacityMobile: 0.4,
+    parallax: 0.08, anchor: 'top', extent: '86%', fade: [22, 40],
+    overlay: 'radial-gradient(60% 70% at 22% 55%, rgba(242,178,122,0.16), rgba(242,178,122,0) 70%)',
+  },
+  glass: {
+    id: 'glass', desktop: null, mobile: null,
+    temporary: { ...BOKEH, filter: 'saturate(0.7) hue-rotate(-28deg) brightness(0.8)' },
+    position: '50% 62%', scale: 1.2, opacity: 0.2, opacityMobile: 0.16,
+    parallax: 0.12, anchor: 'fill', fade: [18, 18],
+    overlay: 'linear-gradient(100deg, rgba(160,190,255,0) 30%, rgba(160,190,255,0.06) 48%, rgba(160,190,255,0) 62%)',
+  },
+  'work-ministry': {
+    id: 'work-ministry', desktop: null, mobile: null, temporary: null,
+    position: '50% 50%', scale: 1.08, opacity: 1, parallax: 0.06, anchor: 'fill', fade: [0, 0],
+    overlay: 'radial-gradient(70% 60% at 50% 38%, rgba(201,164,106,0.30), rgba(201,164,106,0) 72%), radial-gradient(40% 30% at 78% 18%, rgba(255,214,170,0.10), rgba(255,214,170,0) 70%)',
+  },
+  'work-dropq': {
+    id: 'work-dropq', desktop: null, mobile: null,
+    // The published case photograph, cut before the phones composited into it.
+    temporary: { src: '/images/vegas/env/dropq-line-1200.webp', srcMobile: '/images/vegas/env/dropq-line-600.webp', width: 1200, height: 1062, filter: 'brightness(0.5) saturate(0.85) contrast(1.05)' },
+    position: '40% 50%', scale: 1.1, opacity: 1, parallax: 0.06, anchor: 'fill', fade: [0, 0],
+    overlay: 'radial-gradient(56% 50% at 54% 46%, rgba(255,122,89,0.18), rgba(255,122,89,0) 72%), linear-gradient(90deg, rgba(7,8,18,0.15), rgba(7,8,18,0.55)), linear-gradient(to top, rgba(7,8,18,0.9) 4%, rgba(7,8,18,0) 42%)',
+  },
+  'work-bitco': {
+    id: 'work-bitco', desktop: null, mobile: null, temporary: null,
+    position: '50% 50%', scale: 1.08, opacity: 1, parallax: 0.06, anchor: 'fill', fade: [0, 0],
+    overlay: 'radial-gradient(70% 60% at 50% 38%, rgba(255,45,114,0.22), rgba(255,45,114,0) 72%)',
+  },
+  'work-fitbritt': {
+    id: 'work-fitbritt', desktop: null, mobile: null, temporary: null,
+    position: '50% 50%', scale: 1.08, opacity: 1, parallax: 0.06, anchor: 'fill', fade: [0, 0],
+    overlay: 'radial-gradient(70% 60% at 50% 38%, rgba(255,201,196,0.24), rgba(255,201,196,0) 72%)',
+  },
+  'work-intelligence': {
+    id: 'work-intelligence', desktop: null, mobile: null, temporary: null,
+    position: '50% 50%', scale: 1.08, opacity: 1, parallax: 0.06, anchor: 'fill', fade: [0, 0],
+    overlay: 'radial-gradient(70% 60% at 50% 38%, rgba(143,183,255,0.26), rgba(143,183,255,0) 72%)',
+  },
+  predawn: {
+    id: 'predawn', desktop: null, mobile: null,
+    // The approved art's own sky and painted ranges, re-graded toward indigo and lavender.
+    // No temporary plate: the hero's sky, re-graded, left a hard horizon line. The section's own gradient carries the pre-dawn until the photograph arrives.
+    temporary: null,
+    position: '50% 38%', positionMobile: '50% 34%', scale: 1.06, opacity: 0.9, opacityMobile: 0.85,
+    parallax: 0.1, anchor: 'bottom', extent: '78%', fade: [46, 22],
+    overlay: 'linear-gradient(to bottom, rgba(13,22,52,0.55), rgba(13,22,52,0) 45%), radial-gradient(60% 40% at 62% 70%, rgba(214,190,255,0.18), rgba(214,190,255,0) 70%)',
+  },
+  morning: {
+    id: 'morning', desktop: null, mobile: null, temporary: null,
+    position: '70% 30%', scale: 1.08, opacity: 1, parallax: 0.06, anchor: 'fill', fade: [14, 0],
+    overlay: 'radial-gradient(48% 60% at 86% 8%, rgba(255,238,210,0.85), rgba(255,228,196,0) 70%), linear-gradient(115deg, rgba(255,255,255,0) 40%, rgba(255,246,232,0.35) 55%, rgba(255,255,255,0) 70%)',
+  },
+};
+
+// Imported production photographs replace the temporary treatments.
+type Imported = {
+  env: Partial<Record<EnvId, { desktop: EnvImage; mobile?: EnvImage }>>;
+  sunrise: { desktop: { base: string; widths: number[] }; mobile: { base: string; widths: number[] } } | null;
+  screens: Record<string, { src: string; src2x: string; width: number; height: number }>;
+};
+const imported = IMPORTED as unknown as Imported;
+for (const [id, img] of Object.entries(imported.env) as [EnvId, { desktop: EnvImage; mobile?: EnvImage }][]) {
+  if (!ENVIRONMENTS[id] || !img) continue;
+  ENVIRONMENTS[id].desktop = img.desktop;
+  ENVIRONMENTS[id].mobile = img.mobile ?? null;
+}
+
+/**
+ * Sunrise (08). The closing scene returns to the opening composition. Until the
+ * production sunrise layers exist it uses the night layers under a temporary
+ * CSS grade; once the importer has written them (the same layer names as the
+ * hero, under /images/vegas/sunrise/) `ready` turns on and the grade switches off. The
+ * layout does not change.
+ */
+export const SUNRISE = {
+  ready: !!imported.sunrise,
+  desktop: imported.sunrise?.desktop ?? { base: '/images/vegas/sunrise/skyline-desktop', widths: [800, 1200, 1600, 2400, 3200] },
+  mobile: imported.sunrise?.mobile ?? { base: '/images/vegas/sunrise/skyline-mobile', widths: [430, 640, 860, 1290] },
+  /** Keep the soft sun glow rising behind the ranges over the production art. */
+  sunGlow: true,
+};
+
 export const ASSETS = {
   architecture: { src: null, width: 2400, height: 2400, alt: '' } as Slot,
   /** Temporary: the approved art's city lights, out of focus (tools/vegas_env_images.py). Replace with a real defocused night plate. */
@@ -170,8 +297,28 @@ export const HERO = {
     during: 'In Las Vegas now · through January 9',
     after: 'Great meeting you in Las Vegas.',
   } as Record<CampaignState, string>,
-  primary: { before: 'Let’s Grab Coffee', during: 'Let’s Grab Coffee', after: 'Let’s Keep Talking' } as Record<CampaignState, string>,
+  primary: { before: 'Let’s Meet in Vegas', during: 'Let’s Meet in Vegas', after: 'Let’s Talk' } as Record<CampaignState, string>,
 };
+
+/**
+ * One vocabulary for every action. The primary action is always the same:
+ * meet Britt (a conversation after the event). Everything else is secondary.
+ */
+export const CTA = {
+  meet: { before: 'Let’s Meet in Vegas', during: 'Let’s Meet in Vegas', after: 'Let’s Talk' } as Record<CampaignState, string>,
+  meetShort: { before: 'Let’s Meet', during: 'Let’s Meet', after: 'Let’s Talk' } as Record<CampaignState, string>,
+  work: 'Explore Our Work',
+  project: 'Discuss a Project Like This',
+  save: 'Save My Contact',
+  start: 'Start a Project',
+};
+
+/** The discreet menu in the top bar. Anchors only; Save Contact downloads the vCard. */
+export const NAV = [
+  { label: 'Meet Britt', href: '#britt' },
+  { label: 'Our Work', href: '#work' },
+  { label: 'Start a Project', href: '#building' },
+];
 
 export const QUESTION = {
   lines: ['What happens after', 'the technology', 'is invented?'],
@@ -203,7 +350,23 @@ export const CAPABILITIES: Capability[] = [
 // product, or Artifact venture. Never present prior-agency (Valtech) clients
 // as Artifact clients. Statuses come from the published case studies or from
 // Britt's brief — no invented outcomes, numbers or testimonials.
-export interface Screen { src: string; label: string; alt: string; width: number; height: number }
+/** `src2x`: an optional high-resolution export of the same screen (used at 2× density). `device` places it in a mixed-device showcase. */
+export interface Screen { src: string; src2x?: string; label: string; alt: string; width: number; height: number; device?: 'phone' | 'tablet' | 'browser' }
+
+/**
+ * The product showcase (ProductShowcase.astro). `visible` keeps a showcase off
+ * the page until its approved screens exist; its data and component stay ready.
+ *   phone-trio  three phones: the chosen screen centre, its neighbours either side
+ *   phone-pair  two phones: the chosen step of a flow comes forward
+ *   devices     mixed devices (tablet kiosk, phone, browser dashboard): the chosen one comes forward
+ */
+export interface Showcase {
+  visible: boolean;
+  layout: 'phone-trio' | 'phone-pair' | 'devices';
+  environment: EnvId;
+  /** The screens this showcase is designed around, for the asset manifest (not rendered). */
+  needs?: string[];
+}
 export interface Project {
   id: string;
   num: string;
@@ -222,12 +385,13 @@ export interface Project {
   screens: Screen[];
   caseUrl?: string;
   liveUrl?: string;
-  /** Shown when there are no approved screens yet. */
-  pendingNote?: string;
   /** A published case photograph set behind the devices, graded into the night. */
   backdrop?: { src: string; srcSmall: string; width: number; height: number; position: string };
   /** Labels for the screen picker when the screens tell a short flow. */
   flow?: boolean;
+  showcase: Showcase;
+  /** Listed in "More from the studio" (text only) while its showcase is hidden. */
+  listed?: boolean;
 }
 
 export const PROJECTS: Project[] = [
@@ -254,6 +418,7 @@ export const PROJECTS: Project[] = [
       { src: '/images/vegas/ministry-profile.webp', label: 'Profile', alt: 'Resident profile with reading streak and library', width: 194, height: 408 },
     ],
     caseUrl: '/case-senior-living-ministry',
+    showcase: { visible: true, layout: 'phone-trio', environment: 'work-ministry' },
   },
   {
     id: 'bitco',
@@ -270,7 +435,11 @@ export const PROJECTS: Project[] = [
     outcome: 'Designed and developed end to end by Artifact Digital, from the booth experience to the follow-up.',
     capabilities: ['Trade show technology', 'Interactive iPad experience', 'Lead capture', 'Administrative tools', 'Website', 'Creative materials'],
     screens: [],
-    pendingNote: 'Screens not yet published',
+    showcase: {
+      visible: false, layout: 'devices', environment: 'work-bitco',
+      needs: ['iPad kiosk: giveaway entry (tablet)', 'Badge scan (tablet or phone)', 'Lead capture confirmation (tablet)', 'Admin dashboard: leads (browser)'],
+    },
+    listed: true,
   },
   {
     id: 'fitbritt',
@@ -287,7 +456,11 @@ export const PROJECTS: Project[] = [
     outcome: 'Designed and built by Britt as a founder project — our own proving ground for rapid product development.',
     capabilities: ['Product strategy', 'Progressive web application', 'Personalized experiences', 'Exercise demonstrations', 'Progress tracking', 'Rapid product development'],
     screens: [],
-    pendingNote: 'Screens not yet published',
+    showcase: {
+      visible: false, layout: 'phone-trio', environment: 'work-fitbritt',
+      needs: ['Today’s workout (phone)', 'Exercise demonstration (phone)', 'Progress over time (phone)'],
+    },
+    listed: true,
   },
   {
     id: 'artifact-intelligence',
@@ -304,7 +477,11 @@ export const PROJECTS: Project[] = [
     outcome: 'An ongoing Artifact exploration, grounded in our predictive learning research.',
     capabilities: ['Predictive learning', 'Artificial intelligence', 'Product innovation', 'Experience strategy'],
     screens: [],
-    pendingNote: 'Screens not yet published',
+    showcase: {
+      visible: false, layout: 'devices', environment: 'work-intelligence',
+      needs: ['Personalized next step for a student (phone)', 'Learning signals overview (browser)', 'Recommendation detail (tablet)'],
+    },
+    listed: true,
   },
   {
     id: 'dropq',
@@ -329,8 +506,19 @@ export const PROJECTS: Project[] = [
     // The published case photograph (a line waiting for a drop), cut before the phones in it.
     backdrop: { src: '/images/vegas/env/dropq-line-1200.webp', srcSmall: '/images/vegas/env/dropq-line-600.webp', width: 1200, height: 1062, position: '40% 50%' },
     flow: true,
+    showcase: { visible: true, layout: 'phone-pair', environment: 'work-dropq' },
   },
 ];
+
+// High-resolution replacements for published screens, keyed by file name
+// (e.g. ministry-bible), take over once imported.
+for (const p of PROJECTS) {
+  p.screens = p.screens.map((sc) => {
+    const key = sc.src.split('/').pop()!.replace(/\.[a-z0-9]+$/, '');
+    const hd = imported.screens[key];
+    return hd ? { ...sc, ...hd } : sc;
+  });
+}
 
 /** `start`: the published engagement (ENGAGEMENTS[].num) that is a sensible first step. */
 export interface Opportunity { id: string; label: string; reply: string; cta: string; start: string }
@@ -345,24 +533,25 @@ export const OPPORTUNITIES: Opportunity[] = [
   { id: 'partnership', label: 'We’re exploring a strategic partnership.', reply: 'We like partnering with technology companies, hardware makers and agencies that need a senior product and design team they can rely on.', cta: 'Let’s discuss a partnership', start: '03' },
 ];
 
+// `focus` / `leave` restate the published body in two lines, so the three are
+// easy to tell apart at a glance. No durations or prices.
 export const ENGAGEMENTS = [
-  { num: '01', title: 'Product Assessment', ask: 'Already have a product?', body: 'We’ll help identify usability challenges, missed opportunities and the improvements that could make the biggest difference.', interest: 'improve-product' },
-  { num: '02', title: 'Product Sprint', ask: 'Have an idea?', body: 'We’ll help you define the experience, build an interactive prototype and establish a plan for development.', interest: 'prototype' },
-  { num: '03', title: 'Digital Product Partner', ask: 'Need an ongoing team?', body: 'We can provide product strategy, design leadership and software development capabilities as an extension of your organization.', interest: 'product-partner' },
-];
+  { num: '01', title: 'Product Assessment', ask: 'Already have a product?', focus: 'Look closely at what exists', leave: 'The improvements that would matter most', body: 'We’ll help identify usability challenges, missed opportunities and the improvements that could make the biggest difference.', interest: 'improve-product', cta: 'Start With an Assessment', glyph: 'lens' },
+  { num: '02', title: 'Product Sprint', ask: 'Have an idea?', focus: 'Make the idea real enough to test', leave: 'An interactive prototype and a plan to build', body: 'We’ll help you define the experience, build an interactive prototype and establish a plan for development.', interest: 'prototype', cta: 'Start With a Sprint', glyph: 'arrow' },
+  { num: '03', title: 'Digital Product Partner', ask: 'Need an ongoing team?', focus: 'Work alongside your team', leave: 'Strategy, design and engineering, for as long as it’s useful', body: 'We can provide product strategy, design leadership and software development capabilities as an extension of your organization.', interest: 'product-partner', cta: 'Discuss a Partnership', glyph: 'loop' },
+] as const;
 
+// The closing headline completes the opening one:
+// "Great technology deserves a great experience." → "Let's make yours unforgettable."
 export const INVITE = {
-  heading: {
-    before: ['Let’s build', 'something together.'],
-    during: ['Let’s build', 'something together.'],
-    after: ['Let’s continue', 'the conversation.'],
-  } as Record<CampaignState, string[]>,
-  body: {
-    before: 'I’m in Las Vegas January 4–9 and would love to hear what you’re working on. Let’s grab coffee, compare notes and see where the conversation takes us.',
-    during: 'I’m in Las Vegas through January 9 and would love to hear what you’re working on. Let’s grab coffee, compare notes and see where the conversation takes us.',
-    after: 'Thanks for a great week in Las Vegas. Whether we met or just missed each other, I’d love to hear what you’re working on.',
+  heading: ['Let’s make yours', 'unforgettable.'],
+  body: 'You’re building something worth sharing. Let’s talk about how to turn it into an experience people understand, trust and love.',
+  /** A short line under the call to action, by campaign state (echoes the hero's). */
+  detail: {
+    before: 'In Las Vegas January 4–9 · coffee during the week, or a call afterwards',
+    during: 'In Las Vegas now, through January 9',
+    after: 'Thanks for a great week in Las Vegas. Let’s keep talking.',
   } as Record<CampaignState, string>,
-  book: { before: 'Book a 20-Minute Conversation', during: 'Book a 20-Minute Conversation', after: 'Book a 20-Minute Call' } as Record<CampaignState, string>,
 };
 
 export const SEO = {

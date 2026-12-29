@@ -2,6 +2,15 @@
 
 The CES 2027 page (`/vegas`) ships with procedural, code-drawn art for every scene, so it works today with no generated imagery. Each slot below can be replaced with a generated or photographed image without touching layout code. See "How to replace an image" at the end.
 
+## V6 status: environments, showcases and conversion (December 2026)
+
+V6 keeps the V5 journey and the approved arrival unchanged. **The production asset manifest is now `VEGAS_V6_ASSET_MANIFEST.md`**. It supersedes the V5 manifest in `VEGAS_STORYBOARD.md` for everything except the hero layers (section "Production layers" below, still current).
+
+- Each section has an independent environment layer: `ENVIRONMENTS` in `src/data/vegas.ts`, rendered by `src/components/vegas/VegasEnvironment.astro`. Each layer has its own position, scale, opacity, parallax, feathered edges, overlay and mobile alternative.
+- Portfolio projects use one reusable showcase, `src/components/vegas/ProductShowcase.astro`. A showcase stays hidden (`showcase.visible`) until its real screens exist.
+- The sunrise is ready for ten production layers. They replace the CSS grade with no layout change.
+- Imports: `tools/vegas_import_assets.py` reads `~/Desktop/VEGAS-PRODUCTION-ASSETS/`, writes AVIF and WebP, and records the import in `src/data/vegas-assets.json`. It never writes over the approved hero art or the source files.
+
 ## V5 status: one night in Las Vegas (December 2026)
 
 V5 carries the arrival's night through the whole page, ending in a sunrise over the same skyline. The section-by-section storyboard, the colour ramps and the complete V5 asset manifest are in `VEGAS_STORYBOARD.md`. In short:
