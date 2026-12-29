@@ -145,6 +145,8 @@ export const SKYLINE = {
 
 export const ASSETS = {
   architecture: { src: null, width: 2400, height: 2400, alt: '' } as Slot,
+  /** Temporary: the approved art's city lights, out of focus (tools/vegas_env_images.py). Replace with a real defocused night plate. */
+  cityBokeh: { src: '/images/vegas/env/city-bokeh-1600.webp', srcSmall: '/images/vegas/env/city-bokeh-800.webp', width: 1600, height: 900 },
   /** Temporary: the published portrait from /about. Replace with the CES portrait. */
   brittPortrait: {
     src: '/brand_assets/Britt_Midgette.webp',
@@ -188,12 +190,13 @@ export const BRITT = {
   ],
 };
 
-export interface Capability { id: string; num: string; title: string; body: string; items: string[] }
+/** `demo`: the label of the slider that drives this discipline's demonstration. */
+export interface Capability { id: string; num: string; title: string; body: string; items: string[]; demo: string }
 export const CAPABILITIES: Capability[] = [
-  { id: 'strategy', num: '01', title: 'Product Strategy', body: 'We identify the right problems to solve, define the opportunity and create a clear path to market.', items: ['Discovery', 'Customer research', 'Product roadmaps', 'Experience strategy', 'Rapid prototyping'] },
-  { id: 'design', num: '02', title: 'Experience Design', body: 'We make complicated products feel intuitive, accessible and beautifully simple.', items: ['UX and UI design', 'Customer journeys', 'Mobile applications', 'Design systems', 'Accessibility'] },
-  { id: 'software', num: '03', title: 'Software Development', body: 'We build digital products and custom software around the way your business actually works.', items: ['Web applications', 'Mobile applications', 'Customer portals', 'Internal business tools', 'API integrations'] },
-  { id: 'ai', num: '04', title: 'Applied AI', body: 'We help businesses identify where artificial intelligence can make a meaningful difference and build it into their products and operations.', items: ['AI-enabled products', 'Intelligent workflows', 'Automation', 'Predictive experiences', 'AI implementation strategy'] },
+  { id: 'strategy', num: '01', title: 'Product Strategy', body: 'We identify the right problems to solve, define the opportunity and create a clear path to market.', items: ['Discovery', 'Customer research', 'Product roadmaps', 'Experience strategy', 'Rapid prototyping'], demo: 'From signals to a plan' },
+  { id: 'design', num: '02', title: 'Experience Design', body: 'We make complicated products feel intuitive, accessible and beautifully simple.', items: ['UX and UI design', 'Customer journeys', 'Mobile applications', 'Design systems', 'Accessibility'], demo: 'From complicated to clear' },
+  { id: 'software', num: '03', title: 'Software Development', body: 'We build digital products and custom software around the way your business actually works.', items: ['Web applications', 'Mobile applications', 'Customer portals', 'Internal business tools', 'API integrations'], demo: 'Connect the system' },
+  { id: 'ai', num: '04', title: 'Applied AI', body: 'We help businesses identify where artificial intelligence can make a meaningful difference and build it into their products and operations.', items: ['AI-enabled products', 'Intelligent workflows', 'Automation', 'Predictive experiences', 'AI implementation strategy'], demo: 'From noise to insight' },
 ];
 
 // Projects. `relationship` must be accurate: client work, founder-built
@@ -221,6 +224,10 @@ export interface Project {
   liveUrl?: string;
   /** Shown when there are no approved screens yet. */
   pendingNote?: string;
+  /** A published case photograph set behind the devices, graded into the night. */
+  backdrop?: { src: string; srcSmall: string; width: number; height: number; position: string };
+  /** Labels for the screen picker when the screens tell a short flow. */
+  flow?: boolean;
 }
 
 export const PROJECTS: Project[] = [
@@ -263,7 +270,7 @@ export const PROJECTS: Project[] = [
     outcome: 'Designed and developed end to end by Artifact Digital, from the booth experience to the follow-up.',
     capabilities: ['Trade show technology', 'Interactive iPad experience', 'Lead capture', 'Administrative tools', 'Website', 'Creative materials'],
     screens: [],
-    pendingNote: 'Approved screens coming soon',
+    pendingNote: 'Screens not yet published',
   },
   {
     id: 'fitbritt',
@@ -280,7 +287,7 @@ export const PROJECTS: Project[] = [
     outcome: 'Designed and built by Britt as a founder project — our own proving ground for rapid product development.',
     capabilities: ['Product strategy', 'Progressive web application', 'Personalized experiences', 'Exercise demonstrations', 'Progress tracking', 'Rapid product development'],
     screens: [],
-    pendingNote: 'App screens coming soon',
+    pendingNote: 'Screens not yet published',
   },
   {
     id: 'artifact-intelligence',
@@ -297,7 +304,7 @@ export const PROJECTS: Project[] = [
     outcome: 'An ongoing Artifact exploration, grounded in our predictive learning research.',
     capabilities: ['Predictive learning', 'Artificial intelligence', 'Product innovation', 'Experience strategy'],
     screens: [],
-    pendingNote: 'Concept screens coming soon',
+    pendingNote: 'Screens not yet published',
   },
   {
     id: 'dropq',
@@ -314,24 +321,28 @@ export const PROJECTS: Project[] = [
     outcome: 'A live Stripe Connect marketplace in fourteen days. It took its first real payment on July 4.',
     capabilities: ['Product strategy', 'Experience design', 'Full-stack build', 'Payments'],
     screens: [
-      { src: '/images/vegas/dropq-store.webp', label: 'Storefront', alt: 'DropQ storefront inviting every kind of seller to run a drop', width: 313, height: 678 },
-      { src: '/images/vegas/dropq-order.webp', label: 'Order', alt: 'DropQ order confirmation with pickup time', width: 313, height: 678 },
+      { src: '/images/vegas/dropq-store.webp', label: 'Browse the drop', alt: 'DropQ storefront inviting every kind of seller to run a drop', width: 313, height: 678 },
+      { src: '/images/vegas/dropq-order.webp', label: 'Pickup confirmed', alt: 'DropQ order confirmation with pickup time', width: 313, height: 678 },
     ],
     caseUrl: '/case-dropq',
     liveUrl: 'https://www.drop-q.com',
+    // The published case photograph (a line waiting for a drop), cut before the phones in it.
+    backdrop: { src: '/images/vegas/env/dropq-line-1200.webp', srcSmall: '/images/vegas/env/dropq-line-600.webp', width: 1200, height: 1062, position: '40% 50%' },
+    flow: true,
   },
 ];
 
-export interface Opportunity { id: string; label: string; reply: string; cta: string }
+/** `start`: the published engagement (ENGAGEMENTS[].num) that is a sensible first step. */
+export interface Opportunity { id: string; label: string; reply: string; cta: string; start: string }
 export const OPPORTUNITIES: Opportunity[] = [
-  { id: 'hardware-app', label: 'We have hardware that needs an app.', reply: 'We design and build the companion app — setup, pairing, controls and the everyday moments that decide whether people keep using the device. iOS, Android or web, with the product strategy to choose.', cta: 'Let’s talk about your app' },
-  { id: 'improve-product', label: 'We need to improve an existing product.', reply: 'We start with a focused product assessment: where people struggle, what they never find, and which changes would matter most. Then we can design and build them with you.', cta: 'Let’s look at your product' },
-  { id: 'prototype', label: 'We have an idea and need a prototype.', reply: 'A product sprint turns the idea into something people can click, test and react to — and a clear plan for what to build first.', cta: 'Let’s explore your idea' },
-  { id: 'us-market', label: 'We’re entering the US market.', reply: 'We’re a US team based in San Diego. We can help design the US-facing experience — the website, onboarding and sales tools that make sense to American customers.', cta: 'Let’s talk about your launch' },
-  { id: 'ai', label: 'We want to integrate AI.', reply: 'We help find where AI makes a real difference in your product or operations, then build it into the workflow with evaluation and guardrails — not a chatbot bolted onto a corner.', cta: 'Let’s talk about AI' },
-  { id: 'custom-software', label: 'We need custom business software.', reply: 'We build software around the way your business actually works: portals, internal tools and integrations with the systems you already run.', cta: 'Let’s talk about your software' },
-  { id: 'product-partner', label: 'We need a digital product partner.', reply: 'We can work as an extension of your team — product strategy, design leadership and engineering — for as long as it’s useful.', cta: 'Let’s talk about working together' },
-  { id: 'partnership', label: 'We’re exploring a strategic partnership.', reply: 'We like partnering with technology companies, hardware makers and agencies that need a senior product and design team they can rely on.', cta: 'Let’s discuss a partnership' },
+  { id: 'hardware-app', label: 'We have hardware that needs an app.', reply: 'We design and build the companion app — setup, pairing, controls and the everyday moments that decide whether people keep using the device. iOS, Android or web, with the product strategy to choose.', cta: 'Let’s talk about your app', start: '02' },
+  { id: 'improve-product', label: 'We need to improve an existing product.', reply: 'We start with a focused product assessment: where people struggle, what they never find, and which changes would matter most. Then we can design and build them with you.', cta: 'Let’s look at your product', start: '01' },
+  { id: 'prototype', label: 'We have an idea and need a prototype.', reply: 'A product sprint turns the idea into something people can click, test and react to — and a clear plan for what to build first.', cta: 'Let’s explore your idea', start: '02' },
+  { id: 'us-market', label: 'We’re entering the US market.', reply: 'We’re a US team based in San Diego. We can help design the US-facing experience — the website, onboarding and sales tools that make sense to American customers.', cta: 'Let’s talk about your launch', start: '01' },
+  { id: 'ai', label: 'We want to integrate AI.', reply: 'We help find where AI makes a real difference in your product or operations, then build it into the workflow with evaluation and guardrails — not a chatbot bolted onto a corner.', cta: 'Let’s talk about AI', start: '02' },
+  { id: 'custom-software', label: 'We need custom business software.', reply: 'We build software around the way your business actually works: portals, internal tools and integrations with the systems you already run.', cta: 'Let’s talk about your software', start: '03' },
+  { id: 'product-partner', label: 'We need a digital product partner.', reply: 'We can work as an extension of your team — product strategy, design leadership and engineering — for as long as it’s useful.', cta: 'Let’s talk about working together', start: '03' },
+  { id: 'partnership', label: 'We’re exploring a strategic partnership.', reply: 'We like partnering with technology companies, hardware makers and agencies that need a senior product and design team they can rely on.', cta: 'Let’s discuss a partnership', start: '03' },
 ];
 
 export const ENGAGEMENTS = [

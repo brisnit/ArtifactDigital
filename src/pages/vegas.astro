@@ -25,6 +25,9 @@ const bookExt = booking ? { target: '_blank', rel: 'noopener' } : {};
 const linkedin = CONTACT.linkedinPersonal || CONTACT.linkedinCompany;
 const linkedinLabel = CONTACT.linkedinPersonal ? 'Connect on LinkedIn' : 'Artifact on LinkedIn';
 const pageUrl = `${SITE.url}${SEO.path}`;
+// Products with real, approved screens get a full scene; the rest are editorial entries (no empty devices).
+const featured = PROJECTS.filter((p) => p.screens.length > 0);
+const studio = PROJECTS.filter((p) => p.screens.length === 0);
 
 const campaignBoot = `(function(){var c=${JSON.stringify({ start: CAMPAIGN.start, end: CAMPAIGN.end, tz: CAMPAIGN.timeZone, force: CAMPAIGN.forceState })};try{var q=new URLSearchParams(location.search).get('campaign'),s=c.force;if(q&&/^(before|during|after)$/.test(q))s=q;if(!s){var d=new Intl.DateTimeFormat('en-CA',{timeZone:c.tz,year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());s=d<c.start?'before':d>c.end?'after':'during'}document.documentElement.setAttribute('data-campaign',s)}catch(e){}})();`;
 
@@ -139,6 +142,8 @@ const jsonLd = {
     <canvas class="v-particles" data-particles aria-hidden="true" width="2" height="2"></canvas>
     <div class="v-question__pin">
       {ASSETS.architecture.src && <img class="v-question__photo" src={ASSETS.architecture.src} alt="" width={ASSETS.architecture.width} height={ASSETS.architecture.height} loading="lazy" decoding="async" />}
+      {/* A trace of the city: its lights, out of focus, low in the frame. */}
+      <img class="v-question__city" src={ASSETS.cityBokeh.srcSmall} srcset={`${ASSETS.cityBokeh.srcSmall} 800w, ${ASSETS.cityBokeh.src} 1600w`} sizes="100vw" alt="" width={ASSETS.cityBokeh.width} height={ASSETS.cityBokeh.height} loading="lazy" decoding="async" />
       <div class="v-question__inner">
         <h2 class="v-question__title" id="v-q-title">
           {QUESTION.lines.map((l, i) => <span class="v-q-line" style={`--i:${i}`}><span>{l}</span></span>)}
@@ -155,27 +160,32 @@ const jsonLd = {
     </div>
   </section>
 
-  <!-- 03 · MEET BRITT -->
+  <!-- 03 · MEET BRITT — the overlook -->
   <section class="v-britt" id="britt" aria-labelledby="v-britt-title" data-scrub="britt">
-    <p class="v-britt__giant" aria-hidden="true"><span>Hey, I’m Britt.</span><span>Hey, I’m Britt.</span></p>
+    <div class="v-britt__city" aria-hidden="true">
+      <img src={ASSETS.cityBokeh.src} srcset={`${ASSETS.cityBokeh.srcSmall} 800w, ${ASSETS.cityBokeh.src} 1600w`} sizes="100vw" alt="" width={ASSETS.cityBokeh.width} height={ASSETS.cityBokeh.height} loading="lazy" decoding="async" />
+    </div>
     <div class="v-wrap v-britt__grid">
       <figure class="v-britt__portrait v-reveal">
-        <div class="v-britt__mask">
+        <div class="v-britt__frame">
           <picture>
             {ASSETS.brittPortrait.srcMobile && <source media="(max-width: 600px)" srcset={ASSETS.brittPortrait.srcMobile} />}
             <img src={ASSETS.brittPortrait.src} alt={ASSETS.brittPortrait.alt} width={ASSETS.brittPortrait.width} height={ASSETS.brittPortrait.height} loading="lazy" decoding="async" />
           </picture>
+          <span class="v-britt__grade" aria-hidden="true"></span>
         </div>
-        <figcaption><span>Britt Midgette</span><span>Founder, Artifact Digital</span></figcaption>
+        <figcaption><span>Britt Midgette</span><span>Founder, Artifact Digital · {CONTACT.city}</span></figcaption>
       </figure>
       <div class="v-britt__copy">
-        <p class="v-kicker v-reveal"><span>03</span>Meet Britt</p>
+        <p class="v-dateline v-reveal"><span>03</span>Meet the founder</p>
         <h2 class="v-britt__title v-reveal" id="v-britt-title">{BRITT.heading}</h2>
+        <p class="v-britt__stand v-reveal">{BRITT.body[0]}</p>
         <div class="v-britt__body">
-          {BRITT.body.map((p) => <p class="v-reveal">{p}</p>)}
+          {BRITT.body.slice(1, -1).map((p) => <p class="v-reveal">{p}</p>)}
         </div>
+        <blockquote class="v-britt__quote v-reveal"><p>{BRITT.body[BRITT.body.length - 1]}</p></blockquote>
         <div class="v-britt__actions v-reveal">
-          <a class="v-btn v-btn--ink v-magnetic" href={bookHref} data-meeting="britt" {...bookExt}>
+          <a class="v-btn v-btn--accent v-magnetic" href={bookHref} data-meeting="britt" {...bookExt}>
             {STATES.map((s) => <span data-state={s} class:list={[s === state && 'v-default']}>{s === 'after' ? 'Let’s Talk' : 'Let’s Meet in Vegas'}</span>)}
           </a>
           <a class="v-link" href={linkedin} target="_blank" rel="noopener" data-linkedin="britt">{linkedinLabel}</a>
@@ -185,7 +195,7 @@ const jsonLd = {
     </div>
   </section>
 
-  <!-- 04 · WHAT WE DO -->
+  <!-- 04 · WHAT WE DO — glass -->
   <section class="v-caps" id="capabilities" aria-labelledby="v-caps-title" data-caps>
     <div class="v-wrap">
       <header class="v-head">
@@ -193,10 +203,22 @@ const jsonLd = {
         <h2 class="v-title v-reveal" id="v-caps-title">From the first idea<br /><em>to the finished product.</em></h2>
       </header>
       <div class="v-caps__grid">
-        <div class="v-caps__stage" aria-hidden="true">
-          <div class="v-caps__frame">
+        <div class="v-caps__stage">
+          <div class="v-glass" data-glass>
+            <img class="v-glass__city" src={ASSETS.cityBokeh.srcSmall} srcset={`${ASSETS.cityBokeh.srcSmall} 800w, ${ASSETS.cityBokeh.src} 1600w`} sizes="(max-width: 900px) 100vw, 50vw" alt="" width={ASSETS.cityBokeh.width} height={ASSETS.cityBokeh.height} loading="lazy" decoding="async" />
+            <span class="v-glass__sheen" aria-hidden="true"></span>
+            <span class="v-glass__mullion v-glass__mullion--v" aria-hidden="true"></span>
+            <span class="v-glass__mullion v-glass__mullion--h" aria-hidden="true"></span>
             {CAPABILITIES.map((c, i) => <CapabilityVisual kind={c.id} active={i === 0} />)}
-            <span class="v-caps__label" data-cap-label>{CAPABILITIES[0].num} · {CAPABILITIES[0].title}</span>
+            <span class="v-glass__label" data-cap-label aria-hidden="true">{CAPABILITIES[0].num} · {CAPABILITIES[0].title}</span>
+          </div>
+          <div class="v-demo">
+            {CAPABILITIES.map((c, i) => (
+              <label class:list={['v-demo__ctl', i === 0 && 'is-active']} data-demo={c.id}>
+                <span class="v-demo__name">{c.demo}</span>
+                <input type="range" min="0" max="100" value="100" step="1" data-demo-range={c.id} aria-label={`${c.title}: ${c.demo}`} />
+              </label>
+            ))}
           </div>
         </div>
         <ol class="v-caps__list">
@@ -217,7 +239,7 @@ const jsonLd = {
     </div>
   </section>
 
-  <!-- 05 · SELECTED WORK -->
+  <!-- 05 · SELECTED WORK — the product theatre -->
   <section class="v-work" id="work" aria-labelledby="v-work-title">
     <div class="v-wrap">
       <header class="v-head v-head--split">
@@ -225,61 +247,83 @@ const jsonLd = {
           <p class="v-kicker v-reveal"><span>05</span>Selected work</p>
           <h2 class="v-title v-reveal" id="v-work-title">Ideas we’ve brought<br /><em>to life.</em></h2>
         </div>
-        <p class="v-head__note v-reveal">Client work, our own products and ventures — each one labelled for what it is.</p>
+        <p class="v-head__note v-reveal">Client work, our own products and ventures — each one labelled for what it is. Every screen shown is the real product.</p>
       </header>
+    </div>
 
-      <div class="v-stage" data-stage>
-        <div class="v-stage__tabs" role="tablist" aria-label="Projects">
-          {PROJECTS.map((p, i) => (
-            <button
-              class="v-stage__tab" role="tab" type="button" id={`tab-${p.id}`}
-              aria-controls={`panel-${p.id}`} aria-selected={i === 0 ? 'true' : 'false'} tabindex={i === 0 ? '0' : '-1'}
-              data-project={p.id}
-            >
-              <span class="v-stage__tab-num">{p.num}</span>
-              <span class="v-stage__tab-name">{p.name}</span>
-            </button>
-          ))}
+    {featured.map((p, pi) => (
+      <article class:list={['v-feat', `v-feat--${p.id}`, p.backdrop && 'has-backdrop', pi % 2 === 1 && 'is-flip']} id={`work-${p.id}`} data-project-view={p.id} data-screens style={`--tone:${p.tone};--ar:${p.screens[0].width} / ${p.screens[0].height}`} aria-labelledby={`proj-${p.id}`}>
+        <div class="v-feat__scene" data-tilt-area>
+          {p.backdrop && (
+            <img class="v-feat__photo" src={p.backdrop.src} srcset={`${p.backdrop.srcSmall} 600w, ${p.backdrop.src} 1200w`} sizes="(max-width: 900px) 100vw, 60vw" alt="" width={p.backdrop.width} height={p.backdrop.height} loading="lazy" decoding="async" style={`object-position:${p.backdrop.position}`} />
+          )}
+          <span class="v-feat__beam" aria-hidden="true"></span>
+          <div class:list={['v-rig', `v-rig--${p.screens.length >= 3 ? 'trio' : 'pair'}`]} data-tilt>
+            {(p.screens.length >= 3 ? ['prev', 'main', 'next'] : ['a', 'b']).map((slot, si) => (
+              <div class:list={['v-phone', `v-phone--${slot}`]} data-slot={slot} aria-hidden={slot === 'prev' || slot === 'next' ? 'true' : undefined}>
+                <div class="v-phone__screen">
+                  {p.screens.map((s, k) => {
+                    const on = p.screens.length >= 3 ? (slot === 'main' ? k === 0 : slot === 'prev' ? k === p.screens.length - 1 : k === 1) : k === si;
+                    return <img class:list={['v-phone__img', on && 'is-on']} src={s.src} alt={slot === 'main' || (slot === 'a' && k === 0) || (slot === 'b' && k === 1) ? s.alt : ''} width={s.width} height={s.height} loading="lazy" decoding="async" data-screen={k} />;
+                  })}
+                </div>
+              </div>
+            ))}
+          </div>
+          <span class="v-feat__floor" aria-hidden="true"></span>
         </div>
 
-        <div class="v-stage__panels" data-swipe>
-          {PROJECTS.map((p, i) => (
-            <div
-              class:list={['v-proj', i === 0 && 'is-active']} role="tabpanel" id={`panel-${p.id}`}
-              aria-labelledby={`tab-${p.id}`} data-panel={p.id} style={`--tone:${p.tone}`} tabindex="0"
-            >
-              <div class="v-proj__visual">
-                <div class="v-proj__light" aria-hidden="true"></div>
-                <div class:list={['v-device', `v-device--${p.device}`]} data-tilt>
-                  <div class="v-device__screen">
-                    {p.screens.length ? (
-                      p.screens.map((s, si) => (
-                        <img class:list={['v-device__img', si === 0 && 'is-on']} src={s.src} alt={s.alt} width={s.width} height={s.height} loading="lazy" decoding="async" data-screen={si} />
-                      ))
-                    ) : (
-                      <div class="v-device__pending">
-                        <span class="v-device__mark">{p.name}</span>
-                        <span class="v-device__note">{p.pendingNote}</span>
-                      </div>
-                    )}
-                  </div>
-                </div>
-                {p.screens.length > 1 && (
-                  <div class="v-screens" role="group" aria-label={`${p.name} screens`}>
-                    {p.screens.map((s, si) => (
-                      <button type="button" class="v-screens__btn" aria-pressed={si === 0 ? 'true' : 'false'} data-screen-btn={si}>{s.label}</button>
-                    ))}
-                  </div>
-                )}
-              </div>
+        <div class="v-feat__info">
+          <p class="v-proj__tags"><span class="v-tag v-tag--solid">{p.relationship}</span><span class="v-tag">{p.status}</span></p>
+          <h3 class="v-proj__name" id={`proj-${p.id}`}>{p.name}</h3>
+          <p class="v-proj__tagline">{p.tagline}</p>
+          <p class="v-proj__summary">{p.summary}</p>
+          <div class:list={['v-screens', p.flow && 'v-screens--flow']} role="group" aria-label={p.flow ? `${p.name}: the flow` : `${p.name} screens`}>
+            {p.screens.map((s, si) => (
+              <button type="button" class="v-screens__btn" aria-pressed={si === 0 ? 'true' : 'false'} data-screen-btn={si}>
+                {p.flow && <span class="v-screens__step" aria-hidden="true">{si + 1}</span>}{s.label}
+              </button>
+            ))}
+          </div>
+          <div class="v-pso" data-pso>
+            <div class="v-pso__tabs" role="group" aria-label="Project story">
+              <button type="button" aria-pressed="true" data-pso-btn="problem">Problem</button>
+              <button type="button" aria-pressed="false" data-pso-btn="solution">Solution</button>
+              <button type="button" aria-pressed="false" data-pso-btn="outcome">Outcome</button>
+            </div>
+            <div class="v-pso__body" aria-live="polite">
+              <p data-pso-text="problem" class="is-on">{p.problem}</p>
+              <p data-pso-text="solution">{p.solution}</p>
+              <p data-pso-text="outcome">{p.outcome}</p>
+            </div>
+          </div>
+          <ul class="v-proj__caps">{p.capabilities.map((c) => <li>{c}</li>)}</ul>
+          {(p.caseUrl || p.liveUrl) && (
+            <p class="v-proj__links">
+              {p.caseUrl && <a class="v-link" href={p.caseUrl} data-case={p.id}>View the case study</a>}
+              {p.liveUrl && <a class="v-link" href={p.liveUrl} target="_blank" rel="noopener">Visit the live product</a>}
+            </p>
+          )}
+        </div>
+      </article>
+    ))}
 
-              <div class="v-proj__info">
+    <div class="v-wrap">
+      <div class="v-studio">
+        <h3 class="v-studio__title">More from the studio</h3>
+        <ol class="v-studio__list">
+          {studio.map((p) => (
+            <li class="v-entry v-reveal" data-project-view={p.id} style={`--tone:${p.tone}`} aria-labelledby={`proj-${p.id}`}>
+              <div class="v-entry__head">
+                <span class="v-entry__num" aria-hidden="true">{p.num}</span>
+                <h4 class="v-entry__name" id={`proj-${p.id}`}>{p.name}</h4>
                 <p class="v-proj__tags"><span class="v-tag v-tag--solid">{p.relationship}</span><span class="v-tag">{p.status}</span></p>
-                <h3 class="v-proj__name">{p.name}</h3>
+              </div>
+              <div class="v-entry__body">
                 <p class="v-proj__tagline">{p.tagline}</p>
                 <p class="v-proj__summary">{p.summary}</p>
                 <div class="v-pso" data-pso>
-                  <div class="v-pso__tabs" role="group" aria-label="Project story">
+                  <div class="v-pso__tabs" role="group" aria-label={`${p.name}: project story`}>
                     <button type="button" aria-pressed="true" data-pso-btn="problem">Problem</button>
                     <button type="button" aria-pressed="false" data-pso-btn="solution">Solution</button>
                     <button type="button" aria-pressed="false" data-pso-btn="outcome">Outcome</button>
@@ -290,32 +334,20 @@ const jsonLd = {
                     <p data-pso-text="outcome">{p.outcome}</p>
                   </div>
                 </div>
-                <ul class="v-proj__caps">{p.capabilities.map((c) => <li>{c}</li>)}</ul>
-                {(p.caseUrl || p.liveUrl) && (
-                  <p class="v-proj__links">
-                    {p.caseUrl && <a class="v-link" href={p.caseUrl} data-case={p.id}>View the case study</a>}
-                    {p.liveUrl && <a class="v-link" href={p.liveUrl} target="_blank" rel="noopener">Visit the live product</a>}
-                  </p>
-                )}
               </div>
-            </div>
+              <div class="v-entry__built">
+                <p class="v-entry__label">What we built</p>
+                <ul>{p.capabilities.map((c) => <li>{c}</li>)}</ul>
+                {p.pendingNote && <p class="v-entry__note">{p.pendingNote}</p>}
+              </div>
+            </li>
           ))}
-        </div>
-
-        <div class="v-stage__nav">
-          <button type="button" class="v-round" data-stage-prev aria-label="Previous project">
-            <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </button>
-          <p class="v-stage__count" aria-hidden="true"><span data-stage-index>01</span> / {String(PROJECTS.length).padStart(2, '0')}</p>
-          <button type="button" class="v-round" data-stage-next aria-label="Next project">
-            <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="m6 3 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </button>
-        </div>
+        </ol>
       </div>
     </div>
   </section>
 
-  <!-- 06 · THE OPPORTUNITY -->
+  <!-- 06 · WHAT ARE YOU BUILDING? — first light -->
   <section class="v-opp" id="building" aria-labelledby="v-opp-title">
     <div class="v-wrap">
       <header class="v-head">
@@ -324,43 +356,51 @@ const jsonLd = {
       </header>
       <div class="v-opp__grid">
         <fieldset class="v-opp__choices">
-          <legend class="v-sr">Pick the one that sounds most like you</legend>
-          {OPPORTUNITIES.map((o) => (
+          <legend class="v-opp__legend">Where are you today?</legend>
+          {OPPORTUNITIES.map((o, i) => (
             <label class="v-chip">
               <input type="radio" name="opportunity" value={o.id} />
-              <span>{o.label}</span>
+              <span><b aria-hidden="true">{String(i + 1).padStart(2, '0')}</b>{o.label}</span>
             </label>
           ))}
         </fieldset>
-        <div class="v-opp__reply" aria-live="polite">
-          <p class="v-opp__prompt" data-reply="none">Pick the one that sounds most like you. I’ll tell you how we’d help.</p>
-          {OPPORTUNITIES.map((o) => (
-            <div class="v-opp__answer" data-reply={o.id}>
-              <p>{o.reply}</p>
-              <a class="v-btn v-btn--ink v-magnetic" href="#contact" data-interest={o.id}>{o.cta}</a>
-            </div>
-          ))}
+        <div class="v-consult" aria-live="polite">
+          <p class="v-consult__eyebrow">Your first conversation</p>
+          <p class="v-opp__prompt" data-reply="none">Pick the one that sounds most like you. I’ll tell you how we’d help, and where we’d start.</p>
+          {OPPORTUNITIES.map((o) => {
+            const first = ENGAGEMENTS.find((e) => e.num === o.start);
+            return (
+              <div class="v-opp__answer" data-reply={o.id}>
+                <p class="v-consult__reply">{o.reply}</p>
+                {first && (
+                  <div class="v-consult__start">
+                    <p class="v-consult__label">A good first step</p>
+                    <p class="v-consult__step">{first.title}</p>
+                    <p class="v-consult__why">{first.body}</p>
+                  </div>
+                )}
+                <a class="v-btn v-btn--accent v-magnetic" href="#contact" data-interest={o.id}>{o.cta}</a>
+              </div>
+            );
+          })}
         </div>
       </div>
     </div>
   </section>
 
-  <!-- 07 · HOW WE CAN WORK TOGETHER -->
+  <!-- 07 · HOW WE CAN WORK TOGETHER — morning -->
   <section class="v-ways" id="ways" aria-labelledby="v-ways-title">
     <div class="v-wrap">
-      <header class="v-head">
+      <header class="v-head v-ways__head">
         <p class="v-kicker v-reveal"><span>07</span>Working together</p>
         <h2 class="v-title v-reveal" id="v-ways-title">Let’s start<br /><em>somewhere useful.</em></h2>
       </header>
       <ol class="v-ways__list">
         {ENGAGEMENTS.map((e) => (
           <li class="v-way v-reveal">
-            <span class="v-way__num" aria-hidden="true">{e.num}</span>
-            <div class="v-way__copy">
-              <p class="v-way__ask">{e.ask}</p>
-              <h3 class="v-way__title">{e.title}</h3>
-              <p class="v-way__body">{e.body}</p>
-            </div>
+            <p class="v-way__ask"><span aria-hidden="true">{e.num}</span>{e.ask}</p>
+            <h3 class="v-way__title">{e.title}</h3>
+            <p class="v-way__body">{e.body}</p>
             <a class="v-way__go" href="#contact" data-interest={e.interest}>
               Start here<span class="v-sr"> with a {e.title}</span>
               <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M2 8h11M9 3.5 13.5 8 9 12.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -371,27 +411,38 @@ const jsonLd = {
     </div>
   </section>
 
-  <!-- 08 · THE INVITATION -->
+  <!-- 08 · THE INVITATION — sunrise over the opening skyline -->
   <section class="v-invite" id="invite" aria-labelledby="v-invite-title" data-scrub="invite">
-    <div class="v-invite__city">
+    {/* The opening composition, exactly: the same layers, the same framing, at first light. */}
+    <div class="v-invite__scene">
       <VegasSkyline variant="closing" />
     </div>
-    <div class="v-wrap v-invite__inner">
-      <div class="v-invite__copy">
-        <p class="v-kicker"><span>08</span>The invitation</p>
+    <div class="v-invite__frame">
+      <div class="v-invite__head">
+        <p class="v-eyebrow v-invite__eyebrow"><span>08</span><span class="v-eyebrow__rule" aria-hidden="true"></span><span>The invitation</span></p>
         <h2 class="v-invite__title" id="v-invite-title">
           {STATES.map((s) => (
             <span data-state={s} class:list={[s === state && 'v-default']}>{INVITE.heading[s].map((l) => <span class="v-invite__line">{l}</span>)}</span>
           ))}
         </h2>
+      </div>
+      <div class="v-invite__base">
         <p class="v-invite__body">
           {STATES.map((s) => <span data-state={s} class:list={[s === state && 'v-default']}>{INVITE.body[s]}</span>)}
         </p>
-        <a class="v-btn v-btn--accent v-btn--lg v-magnetic" href={bookHref} data-meeting="invite" {...bookExt}>
-          {STATES.map((s) => <span data-state={s} class:list={[s === state && 'v-default']}>{INVITE.book[s]}</span>)}
-          <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M2 8h11M9 3.5 13.5 8 9 12.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        </a>
-        {!booking && <p class="v-invite__hint">Opens a short note. I’ll reply with times that work.</p>}
+        <div class="v-invite__cta">
+          <a class="v-btn v-btn--accent v-btn--lg v-magnetic" href={bookHref} data-meeting="invite" {...bookExt}>
+            {STATES.map((s) => <span data-state={s} class:list={[s === state && 'v-default']}>{INVITE.book[s]}</span>)}
+            <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M2 8h11M9 3.5 13.5 8 9 12.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </a>
+          {!booking && <p class="v-invite__hint">Opens a short note. I’ll reply with times that work.</p>}
+        </div>
+      </div>
+    </div>
+
+    <div class="v-wrap v-invite__inner">
+      <div class="v-invite__copy">
+        <p class="v-invite__more">Or reach me directly</p>
         <ul class="v-actions">
           <li><a href={linkedin} target="_blank" rel="noopener" data-linkedin="invite">{linkedinLabel}</a></li>
           <li><a href={CONTACT.vcard} data-vcard="invite">Save My Contact</a></li>

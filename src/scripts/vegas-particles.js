@@ -12,8 +12,8 @@
 //                  the rest slow to a hover in front of the night.
 //   Hand-off       the hovering light comes into focus as the question rises
 //   Question       found (one bright point: "discover it")
-//                  → ordered (a grid: "understand it, trust it")
-//                  → a loop (a ring: "use it, and want to come back")
+//                  → a path (one flowing line to follow: "understand it, trust it")
+//                  → a loop (the path closes into a ring: "use it, and want to come back")
 //                  → the ring warms to the accent: "That's where we come in."
 //
 // Depth of field: particles nearer or farther than the focal plane soften into
@@ -143,13 +143,6 @@ export function createParticles(canvas, { field, mobile = false } = {}) {
   };
   resize();
 
-  const gridFor = (fw, fh) => {
-    const cols = Math.max(4, Math.round(Math.sqrt((M * fw) / fh)));
-    const rows = Math.ceil(M / cols);
-    const step = Math.min(fw / cols, fh / rows) * 0.86;
-    return { cols, rows, step };
-  };
-
   let s = { p: 0, e: 0, q: 0, sphere: null };
   let running = false, raf = 0;
   const t0 = performance.now();
@@ -167,13 +160,12 @@ export function createParticles(canvas, { field, mobile = false } = {}) {
     const fx = fr.left + fr.width / 2, fy = fr.top + fr.height / 2;
     const fw = Math.max(80, fr.width), fh = Math.max(80, fr.height);
     const ringR = Math.min(fw, fh) * 0.42;
-    const grid = gridFor(fw * 0.82, fh * 0.82);
     const vx = sphere ? sphere.x : W * 0.55, vy = sphere ? sphere.y : H * 0.55;
     const sr = sphere ? Math.max(8, sphere.r) : 40;
     const unit = sr * (mobile ? 0.034 : 0.028); // an LED's size on the surface
 
     const kFound = smooth(seg(q, 0.14, 0.28));
-    const kGrid = easeInOut(seg(q, 0.3, 0.48));
+    const kPath = easeInOut(seg(q, 0.3, 0.48));
     const kRing = easeInOut(seg(q, 0.56, 0.74));
     const kWarm = seg(q, 0.82, 0.92);
     const fadeOut = 1 - seg(q, 0.93, 1);
@@ -213,12 +205,15 @@ export function createParticles(canvas, { field, mobile = false } = {}) {
         const fa = pt.b * TAU, fd = Math.sqrt(pt.c) * Math.min(fw, fh) * 0.06;
         const kf = smooth(clamp01((kFound - pt.d * 0.25) / 0.75));
         x = mix(x, fx + Math.cos(fa) * fd, kf); y = mix(y, fy + Math.sin(fa) * fd, kf);
-        // Ordered: a grid.
-        const gc = j % grid.cols, gr = (j / grid.cols) | 0;
-        const kg = smooth(clamp01((kGrid - pt.a * 0.3) / 0.7));
-        x = mix(x, fx + (gc - (grid.cols - 1) / 2) * grid.step, kg);
-        y = mix(y, fy + (gr - (grid.rows - 1) / 2) * grid.step, kg);
-        // A loop: the grid unrolls into a ring that turns.
+        // A path: one gentle line across the field that the light flows along.
+        const pt2 = ((j / M) + time * 0.012) % 1;
+        const kg = smooth(clamp01((kPath - pt.a * 0.3) / 0.7));
+        const pw = fw * (mobile ? 0.96 : 0.9), ph = fh * (mobile ? 0.26 : 0.2);
+        // A stream with some body: points spread across it, thicker in the middle.
+        const across = (pt.f - 0.5) * (pt.c + 0.35) * (mobile ? 26 : 38) * Math.sin(Math.PI * (0.15 + pt2 * 0.7));
+        x = mix(x, fx + (pt2 - 0.5) * pw, kg);
+        y = mix(y, fy + Math.sin(pt2 * Math.PI * 1.6 - 0.5) * ph * 0.5 + across, kg);
+        // A loop: the path closes into a ring that turns.
         const ra = (j / M) * TAU + q * 2.4 + time * 0.05;
         const rad = ringR * (1 + (pt.f - 0.5) * 0.06);
         const kr = smooth(clamp01((kRing - pt.g * 0.3) / 0.7));
@@ -227,7 +222,9 @@ export function createParticles(canvas, { field, mobile = false } = {}) {
         const kForm = Math.max(kf, kg, kr);
         z = mix(z, ZF, kForm);
         size = mix(size, 1.05, kg);
-        if (kg > 0.5 && kr < 0.5) col = 'blush';
+        if (kg > 0.5 && kr < 0.5) col = j % 4 === 0 ? 'blush' : 'pink';
+        // Many points share the line: keep it a glow, not a filament.
+        alpha *= 1 - 0.5 * kg * (1 - kr);
         if (kWarm > 0) { col = j % 3 === 0 ? 'white' : 'accent'; alpha *= 1 + kWarm * 0.35; }
         alpha *= fadeOut;
       }

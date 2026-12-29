@@ -2,6 +2,16 @@
 
 The CES 2027 page (`/vegas`) ships with procedural, code-drawn art for every scene, so it works today with no generated imagery. Each slot below can be replaced with a generated or photographed image without touching layout code. See "How to replace an image" at the end.
 
+## V5 status: one night in Las Vegas (December 2026)
+
+V5 carries the arrival's night through the whole page, ending in a sunrise over the same skyline. The section-by-section storyboard, the colour ramps and the complete V5 asset manifest are in `VEGAS_STORYBOARD.md`. In short:
+
+- The arrival (V4) is unchanged.
+- Section 08 now returns to the opening composition, using the same six layers and the same framing, with a **temporary CSS sunrise grade**. The production sunrise layer set described in the storyboard replaces slot 8 below.
+- In the temporary grade, the Luxor beam is still lit, because it is part of the night art. In the production sunrise layers it should be off.
+- One new temporary plate, `public/images/vegas/env/city-bokeh-*`, comes from the approved art via `tools/vegas_env_images.py`. It is used in the question, Meet Britt and the capabilities.
+- `env/dropq-line-*` is the published DropQ case photograph, cut before the phones that were composited into it.
+
 ## V4 status: six layers and the Sphere's light (December 2026)
 
 The hero and the closing band use the approved Las Vegas skyline art (one landscape image, one portrait image). **The approved composites are never replaced**: they are exported untouched as `skyline-<kind>-<w>`, and every layer below is derived from them until production layers arrive. The procedural hero layers and the sunrise slot (sections 1–5 and 8 below) are superseded and kept only as reference.
@@ -194,6 +204,8 @@ Parallax: as the visitor scrolls, layers scale up at different rates around a po
   > Aerial dusk view of a generic desert city grid at blue hour, streets glowing warm, the desert dark around it, mountains on the horizon. No landmarks, no signage, no text. Cinematic, film grain. 16:9.
 
 ## 8 · `vegas-sunrise`
+
+> **Superseded in V5** by the sunrise layer set in `VEGAS_STORYBOARD.md` (08): the same six layers as the arrival, at first light, so the closing returns to the exact opening composition.
 
 - **File:** `vegas-sunrise.webp` · slot `ASSETS.sunrise`
 - **Purpose:** the sky behind the invitation ("Let's build something together."). Uses the same camera as slots 1–4, so the procedural city and ridges still align.

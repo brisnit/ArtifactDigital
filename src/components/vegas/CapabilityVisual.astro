@@ -1,11 +1,14 @@
 ---
-// One visual per capability. Each is a small system that recomposes when its
-// capability becomes active (class .is-active, set by src/scripts/vegas.js):
+// One demonstration per capability, drawn as light on the glass. Each is a small
+// system driven by one number, --k (0 → 1), which the visitor controls with the
+// slider under it (src/scripts/vegas.js); when a capability becomes active the
+// demonstration also plays once on its own.
 //   strategy  scattered signals converge on one path to market
-//   design    loose frames settle into a single, considered layout
-//   software  modules connect and data starts to flow between them
+//   design    loose, conflicting screens settle into one considered layout
+//   software  separate modules connect and data starts to flow between them
 //   ai        noise organizes into a readable signal
-// Pure SVG + CSS transforms, deterministic, decorative (aria-hidden on parent).
+// Pure SVG + CSS, deterministic. The SVG is decorative (aria-hidden); the
+// slider carries the accessible name.
 interface Props { kind: string; active?: boolean }
 const { kind, active = false } = Astro.props;
 
@@ -17,35 +20,52 @@ function rng(seed: number) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
-const r = (n: number) => Math.round(n * 10) / 10;
+const r = (n: number) => Math.round(n * 100) / 100;
 
-// strategy
+// strategy: signals, each with its own start in the timeline (--o)
 const sr = rng(5);
-const signals = Array.from({ length: 22 }, () => ({ x: r(60 + sr() * 300), y: r(70 + sr() * 460) }));
-const target = { x: 470, y: 300 };
+const target = { x: 452, y: 300 };
+const signals = Array.from({ length: 22 }, (_, i) => {
+  const x = r(60 + sr() * 280), y = r(70 + sr() * 460);
+  return { x, y, o: r((i / 22) * 0.45), dx: r((target.x - x) * 0.12), dy: r((target.y - y) * 0.12) };
+});
 
-// ai: dots from noise → sine wave
+// ai: dots from noise → a signal
 const ar = rng(9);
 const dots = Array.from({ length: 84 }, (_, i) => {
   const fx = 70 + (i / 83) * 460;
   const fy = 300 + Math.sin((i / 83) * Math.PI * 4) * 90 * Math.sin((i / 83) * Math.PI);
   const sx = 70 + ar() * 460;
   const sy = 90 + ar() * 420;
-  return { sx: r(sx), sy: r(sy), dx: r(fx - sx), dy: r(fy - sy), d: r(ar() * 0.5) };
+  return { sx: r(sx), sy: r(sy), dx: r(fx - sx), dy: r(fy - sy), o: r(ar() * 0.35) };
 });
 
-// software: 3x3 modules
-const mods = [0, 1, 2].flatMap((row) => [0, 1, 2].map((col) => ({ x: 110 + col * 150, y: 130 + row * 150 })));
+// software: modules in an irregular system, and the links between them
+const mods = [
+  { x: 96, y: 120 }, { x: 260, y: 96 }, { x: 424, y: 140 },
+  { x: 130, y: 296 }, { x: 300, y: 270 }, { x: 446, y: 318 },
+  { x: 92, y: 452 }, { x: 266, y: 440 }, { x: 420, y: 474 },
+];
 const links = [[0, 1], [1, 2], [0, 3], [3, 4], [4, 5], [2, 5], [4, 7], [6, 7], [7, 8], [5, 8]];
+
+// design: blocks of the settled layout, each with an offset in the timeline
+const blocks = [
+  { c: '1', x: 194, y: 112, w: 120, h: 12, rx: 6, o: 0.1 },
+  { c: '2', x: 194, y: 142, w: 212, h: 132, rx: 14, o: 0.18 },
+  { c: '3', x: 194, y: 292, w: 212, h: 44, rx: 10, o: 0.28 },
+  { c: '3', x: 194, y: 346, w: 212, h: 44, rx: 10, o: 0.34 },
+  { c: '3', x: 194, y: 400, w: 212, h: 44, rx: 10, o: 0.4 },
+  { c: 'cta', x: 194, y: 462, w: 212, h: 34, rx: 17, o: 0.48 },
+];
 ---
-<svg class:list={['v-capv', `v-capv--${kind}`, active && 'is-active']} data-cap-visual={kind} viewBox="0 0 600 600" role="presentation">
+<svg class:list={['v-capv', `v-capv--${kind}`, active && 'is-active']} data-cap-visual={kind} viewBox="0 0 600 600" aria-hidden="true" focusable="false">
   {kind === 'strategy' && (
     <g>
       <line class="cv-axis" x1="40" y1="540" x2="560" y2="540" />
-      {[120, 220, 320, 420, 520].map((x) => <line class="cv-tick" x1={x} y1="532" x2={x} y2="548" />)}
-      {signals.map((s, i) => (
-        <g>
-          <path class="cv-path" style={`--d:${i * 0.03}s`} d={`M${s.x},${s.y} C${r((s.x + target.x) / 2)},${s.y} ${r((s.x + target.x) / 2)},${target.y} ${target.x},${target.y}`} pathLength="1" />
+      {[120, 220, 320, 420, 520].map((x) => <line class="cv-tick" x1={x} y1="534" x2={x} y2="546" />)}
+      {signals.map((s) => (
+        <g style={`--o:${s.o};--dx:${s.dx}px;--dy:${s.dy}px`}>
+          <path class="cv-path" d={`M${s.x},${s.y} C${r((s.x + target.x) / 2)},${s.y} ${r((s.x + target.x) / 2)},${target.y} ${target.x},${target.y}`} pathLength="1" />
           <circle class="cv-sig" cx={s.x} cy={s.y} r="4" />
         </g>
       ))}
@@ -58,33 +78,28 @@ const links = [[0, 1], [1, 2], [0, 3], [3, 4], [4, 5], [2, 5], [4, 7], [6, 7], [
     <g>
       <rect class="cv-frame cv-frame--a" x="170" y="80" width="260" height="440" rx="28" />
       <rect class="cv-frame cv-frame--b" x="170" y="80" width="260" height="440" rx="28" />
-      <g class="cv-layout">
-        <rect class="cv-shell" x="170" y="80" width="260" height="440" rx="28" />
-        <rect class="cv-blk cv-blk--1" x="194" y="112" width="120" height="12" rx="6" />
-        <rect class="cv-blk cv-blk--2" x="194" y="142" width="212" height="132" rx="14" />
-        <rect class="cv-blk cv-blk--3" x="194" y="292" width="212" height="44" rx="10" />
-        <rect class="cv-blk cv-blk--4" x="194" y="346" width="212" height="44" rx="10" />
-        <rect class="cv-blk cv-blk--5" x="194" y="400" width="212" height="44" rx="10" />
-        <rect class="cv-blk cv-blk--cta" x="194" y="462" width="212" height="34" rx="17" />
-      </g>
+      <rect class="cv-frame cv-frame--c" x="170" y="80" width="260" height="440" rx="28" />
+      <rect class="cv-shell" x="170" y="80" width="260" height="440" rx="28" />
+      {blocks.map((b) => <rect class:list={['cv-blk', `cv-blk--${b.c}`]} x={b.x} y={b.y} width={b.w} height={b.h} rx={b.rx} style={`--o:${b.o}`} />)}
       <line class="cv-guide" x1="194" y1="60" x2="194" y2="540" />
       <line class="cv-guide" x1="406" y1="60" x2="406" y2="540" />
     </g>
   )}
   {kind === 'software' && (
     <g>
-      {links.map(([a, b]) => (
-        <g>
-          <line class="cv-link" x1={mods[a].x + 40} y1={mods[a].y + 40} x2={mods[b].x + 40} y2={mods[b].y + 40} />
+      {links.map(([a, b], i) => (
+        <g style={`--o:${r(0.2 + i * 0.04)}`}>
+          <line class="cv-link" x1={mods[a].x + 40} y1={mods[a].y + 40} x2={mods[b].x + 40} y2={mods[b].y + 40} pathLength="1" />
           <line class="cv-flow" x1={mods[a].x + 40} y1={mods[a].y + 40} x2={mods[b].x + 40} y2={mods[b].y + 40} />
         </g>
       ))}
       {mods.map((m, i) => (
-        <g class="cv-mod" style={`--d:${i * 0.05}s`}>
-          <rect x={m.x} y={m.y} width="80" height="80" rx="14" />
+        <g class="cv-mod" style={`--o:${r(i * 0.03)};--sx:${r((300 - m.x - 40) * 0.25)}px;--sy:${r((300 - m.y - 40) * -0.2)}px`}>
+          <rect class="cv-mod__box" x={m.x} y={m.y} width="80" height="80" rx="14" />
           <rect class="cv-mod__line" x={m.x + 16} y={m.y + 22} width={i % 3 === 0 ? 48 : 34} height="5" rx="2.5" />
           <rect class="cv-mod__line" x={m.x + 16} y={m.y + 36} width={i % 2 === 0 ? 30 : 44} height="5" rx="2.5" />
           <circle class="cv-mod__led" cx={m.x + 62} cy={m.y + 62} r="4" />
+          <circle class="cv-mod__on" cx={m.x + 62} cy={m.y + 62} r="4" />
         </g>
       ))}
     </g>
@@ -93,7 +108,7 @@ const links = [[0, 1], [1, 2], [0, 3], [3, 4], [4, 5], [2, 5], [4, 7], [6, 7], [
     <g>
       <line class="cv-axis" x1="60" y1="300" x2="540" y2="300" />
       {dots.map((d) => (
-        <circle class="cv-dot" cx={d.sx} cy={d.sy} r="3.2" style={`--dx:${d.dx}px;--dy:${d.dy}px;--d:${d.d}s`} />
+        <circle class="cv-dot" cx={d.sx} cy={d.sy} r="3.2" style={`--dx:${d.dx}px;--dy:${d.dy}px;--o:${d.o}`} />
       ))}
     </g>
   )}

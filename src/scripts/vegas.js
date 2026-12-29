@@ -1,7 +1,7 @@
 // /vegas — behaviour. Bundled only on this page.
 //
 // One requestAnimationFrame loop turns scroll position into transforms and
-// opacity (and CSS custom properties: --qe, --b, --dawn, --page). No animation
+// opacity (and CSS custom properties: --qe, --b, --gx, --dawn, --deep, --page). No animation
 // library and no scroll hijacking: native scrolling stays native, which keeps
 // mobile Safari smooth and leaves the visitor in control. The choreography's
 // progress follows the scroll position through a light critical damping
@@ -59,6 +59,8 @@ const hero = $('[data-scrub="hero"]');
 const question = $('[data-scrub="question"]');
 const britt = $('[data-scrub="britt"]');
 const invite = $('[data-scrub="invite"]');
+const capsSection = $('[data-caps]');
+const glass = $('[data-glass]');
 const bar = $('[data-bar]');
 const opener = $('.v-question__opener');
 const beats = $$('.v-beat');
@@ -176,7 +178,16 @@ function frame(now = performance.now()) {
     }
   }
   if (britt) britt.style.setProperty('--b', progressThrough(britt).toFixed(4));
-  if (invite) invite.style.setProperty('--dawn', clamp01(progressThrough(invite) * 1.6 - 0.2).toFixed(4));
+  // The reflection crosses the glass as the capabilities pass.
+  if (glass && capsSection) glass.style.setProperty('--gx', progressThrough(capsSection).toFixed(4));
+  if (invite) {
+    // Sunrise: the sun clears the ranges as the opening composition fills the
+    // screen; then the morning deepens behind the note as it comes up.
+    const ir = invite.getBoundingClientRect();
+    const arrive = clamp01(1 - ir.top / vh);
+    invite.style.setProperty('--dawn', (arrive * arrive * (3 - 2 * arrive)).toFixed(4));
+    invite.style.setProperty('--deep', clamp01((-ir.top - vh * 0.3) / (vh * 0.5)).toFixed(4));
+  }
 
   // Keep following until the choreography has caught up with the scroll.
   if (far >= 0.0004) { ticking = true; requestAnimationFrame(frame); } else { lastT = 0; }
@@ -263,12 +274,30 @@ if (reduceMotion || !('IntersectionObserver' in window)) {
 }
 
 // ---------------------------------------------------------------------------
-// 04 · Capabilities: scroll position or a click picks the visual
+// 04 · Capabilities: scroll position or a click picks the discipline; each
+// discipline's demonstration plays once when it becomes active, and its slider
+// lets the visitor drive it (--k, 0 → 1).
 // ---------------------------------------------------------------------------
 const caps = $$('.v-cap');
 const capVisuals = $$('[data-cap-visual]');
+const demoCtls = $$('[data-demo]');
 const capLabel = $('[data-cap-label]');
+let activeCap = caps[0] ? caps[0].dataset.cap : '';
+const visualFor = (id) => capVisuals.find((v) => v.dataset.capVisual === id);
+const rangeFor = (id) => $(`[data-demo-range="${id}"]`);
+function playDemo(id) {
+  const v = visualFor(id), r = rangeFor(id);
+  if (!v || reduceMotion) return;
+  v.classList.remove('is-drag');
+  v.classList.add('is-reset');
+  v.style.setProperty('--k', '0');
+  void v.getBoundingClientRect();
+  v.classList.remove('is-reset');
+  requestAnimationFrame(() => { v.style.setProperty('--k', '1'); if (r) r.value = '100'; });
+}
 function setCap(id) {
+  if (id === activeCap && capVisuals.some((v) => v.classList.contains('is-active'))) return;
+  activeCap = id;
   caps.forEach((c) => {
     const on = c.dataset.cap === id;
     c.classList.toggle('is-active', on);
@@ -277,106 +306,105 @@ function setCap(id) {
     if (on && capLabel) capLabel.textContent = `${$('.v-cap__num', c).textContent} · ${$('.v-cap__title', c).textContent}`;
   });
   capVisuals.forEach((v) => v.classList.toggle('is-active', v.dataset.capVisual === id));
+  demoCtls.forEach((d) => d.classList.toggle('is-active', d.dataset.demo === id));
+  playDemo(id);
 }
-$$('[data-cap-btn]').forEach((b) => b.addEventListener('click', () => setCap(b.dataset.capBtn)));
+$$('[data-cap-btn]').forEach((b) => b.addEventListener('click', () => { activeCap = ''; setCap(b.dataset.capBtn); }));
+const demoed = new Set();
+$$('[data-demo-range]').forEach((r) => {
+  const v = visualFor(r.dataset.demoRange);
+  if (!v) return;
+  r.addEventListener('input', () => { v.classList.add('is-drag'); v.style.setProperty('--k', String(+r.value / 100)); });
+  // Counted once per discipline, not per step.
+  r.addEventListener('change', () => { if (!demoed.has(r.dataset.demoRange)) { demoed.add(r.dataset.demoRange); track('vegas_capability_demo', { capability: r.dataset.demoRange }); } });
+});
 if ('IntersectionObserver' in window && caps.length) {
   const capIO = new IntersectionObserver((entries) => {
     entries.forEach((en) => { if (en.isIntersecting) setCap(en.target.dataset.cap); });
   }, { rootMargin: '-46% 0px -46% 0px' });
   caps.forEach((c) => capIO.observe(c));
+  // The first demonstration plays when the glass first comes into view.
+  if (glass) {
+    const gIO = new IntersectionObserver(([en]) => { if (en.isIntersecting) { playDemo(activeCap); gIO.disconnect(); } }, { threshold: 0.4 });
+    gIO.observe(glass);
+  }
+}
+// The reflection also follows the pointer across the glass (desktop).
+if (glass && finePointer && !reduceMotion) {
+  glass.addEventListener('pointermove', (e) => {
+    const r = glass.getBoundingClientRect();
+    glass.style.setProperty('--gp', (((e.clientX - r.left) / r.width - 0.5) * 0.3).toFixed(3));
+  });
+  glass.addEventListener('pointerleave', () => glass.style.setProperty('--gp', '0'));
 }
 
 // ---------------------------------------------------------------------------
-// 05 · Product stage
+// 05 · Selected work: featured products (real screens only) and studio entries
 // ---------------------------------------------------------------------------
-const stage = $('[data-stage]');
-if (stage) {
-  const tabs = $$('[role="tab"]', stage);
-  const panels = $$('[data-panel]', stage);
-  const indexEl = $('[data-stage-index]', stage);
+const work = $('#work');
+if (work) {
   const seen = new Set();
-  let current = 0;
+  const viewed = (id, via) => { if (id && !seen.has(id)) { seen.add(id); track('vegas_project_view', { project: id, via }); } };
 
-  const select = (i, { focus = false, source = 'tab' } = {}) => {
-    current = (i + tabs.length) % tabs.length;
-    tabs.forEach((t, n) => {
-      const on = n === current;
-      t.setAttribute('aria-selected', on ? 'true' : 'false');
-      t.tabIndex = on ? 0 : -1;
+  // Screens: a trio shows the chosen screen in the centre and its neighbours at
+  // the sides; a pair brings the chosen step of the flow to the front.
+  $$('[data-screens]', work).forEach((feat) => {
+    const btns = $$('[data-screen-btn]', feat);
+    const rig = $('.v-rig', feat);
+    const n = btns.length;
+    const show = (phone, k) => $$('[data-screen]', phone).forEach((im) => {
+      const on = +im.dataset.screen === k;
+      im.classList.toggle('is-on', on);
+      if (phone.dataset.slot === 'main') im.setAttribute('aria-hidden', on ? 'false' : 'true');
     });
-    panels.forEach((p, n) => p.classList.toggle('is-active', n === current));
-    if (indexEl) indexEl.textContent = String(current + 1).padStart(2, '0');
-    tabs[current].scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: reduceMotion ? 'auto' : 'smooth' });
-    if (focus) tabs[current].focus();
-    const id = tabs[current].dataset.project;
-    if (!seen.has(id)) { seen.add(id); track('vegas_project_view', { project: id, via: source }); }
-  };
-
-  tabs.forEach((t, i) => {
-    t.addEventListener('click', () => select(i));
-    t.addEventListener('keydown', (e) => {
-      const map = { ArrowRight: 1, ArrowLeft: -1 };
-      if (e.key in map) { e.preventDefault(); select(current + map[e.key], { focus: true }); }
-      if (e.key === 'Home') { e.preventDefault(); select(0, { focus: true }); }
-      if (e.key === 'End') { e.preventDefault(); select(tabs.length - 1, { focus: true }); }
-    });
+    const select = (i) => {
+      btns.forEach((b, k) => b.setAttribute('aria-pressed', k === i ? 'true' : 'false'));
+      if (rig.classList.contains('v-rig--trio')) {
+        $$('.v-phone', rig).forEach((ph) => {
+          const off = { prev: -1, main: 0, next: 1 }[ph.dataset.slot] || 0;
+          show(ph, (i + off + n) % n);
+        });
+      } else {
+        rig.classList.toggle('is-swap', i === 1);
+      }
+      viewed(feat.dataset.projectView, 'screens');
+    };
+    btns.forEach((b, i) => b.addEventListener('click', () => select(i)));
+    // Hidden screens in the centre phone are not read out.
+    $$('.v-phone[data-slot="main"] [data-screen]', feat).forEach((im) => im.setAttribute('aria-hidden', im.classList.contains('is-on') ? 'false' : 'true'));
   });
-  $('[data-stage-prev]', stage)?.addEventListener('click', () => select(current - 1, { source: 'arrow' }));
-  $('[data-stage-next]', stage)?.addEventListener('click', () => select(current + 1, { source: 'arrow' }));
 
-  // Swipe between projects on touch; vertical scrolling stays untouched.
-  const swipe = $('[data-swipe]', stage);
-  let sx = 0, sy = 0, tracking = false;
-  swipe.addEventListener('pointerdown', (e) => {
-    if (e.pointerType === 'mouse' || e.target.closest('button, a')) return;
-    tracking = true; sx = e.clientX; sy = e.clientY;
-  });
-  swipe.addEventListener('pointerup', (e) => {
-    if (!tracking) return;
-    tracking = false;
-    const dx = e.clientX - sx, dy = e.clientY - sy;
-    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.4) select(current + (dx < 0 ? 1 : -1), { source: 'swipe' });
-  });
-  swipe.addEventListener('pointercancel', () => { tracking = false; });
-
-  // Screens inside a device
-  panels.forEach((p) => {
-    const btns = $$('[data-screen-btn]', p);
-    const imgs = $$('[data-screen]', p);
-    btns.forEach((b) => b.addEventListener('click', () => {
-      btns.forEach((x) => x.setAttribute('aria-pressed', x === b ? 'true' : 'false'));
-      imgs.forEach((im) => im.classList.toggle('is-on', im.dataset.screen === b.dataset.screenBtn));
-    }));
-    // Problem / Solution / Outcome
-    const pso = $$('[data-pso-btn]', p);
-    const texts = $$('[data-pso-text]', p);
+  // Problem / Solution / Outcome
+  $$('[data-pso]', work).forEach((box) => {
+    const pso = $$('[data-pso-btn]', box);
+    const texts = $$('[data-pso-text]', box);
     pso.forEach((b) => b.addEventListener('click', () => {
       pso.forEach((x) => x.setAttribute('aria-pressed', x === b ? 'true' : 'false'));
       texts.forEach((t) => t.classList.toggle('is-on', t.dataset.psoText === b.dataset.psoBtn));
     }));
   });
 
-  // Restrained device tilt (desktop)
+  // Restrained tilt toward the pointer (desktop)
   if (finePointer && !reduceMotion) {
-    $$('[data-tilt]', stage).forEach((dev) => {
-      const area = dev.closest('.v-proj__visual');
+    $$('[data-tilt-area]', work).forEach((area) => {
+      const rig = $('[data-tilt]', area);
       area.addEventListener('pointermove', (e) => {
         const r = area.getBoundingClientRect();
-        dev.style.setProperty('--ry', `${((e.clientX - r.left) / r.width - 0.5) * 12}deg`);
-        dev.style.setProperty('--rx', `${((e.clientY - r.top) / r.height - 0.5) * -8}deg`);
+        rig.style.setProperty('--ry', `${((e.clientX - r.left) / r.width - 0.5) * 10}deg`);
+        rig.style.setProperty('--rx', `${((e.clientY - r.top) / r.height - 0.5) * -6}deg`);
       });
-      area.addEventListener('pointerleave', () => { dev.style.setProperty('--ry', '0deg'); dev.style.setProperty('--rx', '0deg'); });
+      area.addEventListener('pointerleave', () => { rig.style.setProperty('--ry', '0deg'); rig.style.setProperty('--rx', '0deg'); });
     });
   }
 
-  // Count the first project as viewed once the stage is on screen.
+  // A project counts as viewed once it is on screen.
   if ('IntersectionObserver' in window) {
-    const sIO = new IntersectionObserver((en) => {
-      if (en[0].isIntersecting) { const id = tabs[current].dataset.project; if (!seen.has(id)) { seen.add(id); track('vegas_project_view', { project: id, via: 'scroll' }); } sIO.disconnect(); }
+    const pIO = new IntersectionObserver((entries) => {
+      entries.forEach((en) => { if (en.isIntersecting) { viewed(en.target.dataset.projectView, 'scroll'); pIO.unobserve(en.target); } });
     }, { threshold: 0.35 });
-    sIO.observe(stage);
+    $$('[data-project-view]', work).forEach((el) => pIO.observe(el));
   }
-  $$('[data-case]', stage).forEach((a) => a.addEventListener('click', () => track('vegas_case_click', { project: a.dataset.case })));
+  $$('[data-case]', work).forEach((a) => a.addEventListener('click', () => track('vegas_case_click', { project: a.dataset.case })));
 }
 
 // ---------------------------------------------------------------------------

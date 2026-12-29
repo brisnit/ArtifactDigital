@@ -1,5 +1,6 @@
 ---
-// The Las Vegas skyline, used twice: the arrival (hero) and the closing band.
+// The Las Vegas skyline, used twice: the arrival (hero) and the closing scene,
+// which returns to the same composition at sunrise.
 //
 // The scene is a stack of aligned depth layers (SKYLINE.layers, far to near:
 // sky, mountains, Strip, city lights, desert), each its own transparent
@@ -82,7 +83,10 @@ const sphereData = JSON.stringify({ d: geo(D), m: geo(M) });
               data-art={layer.id}
             />
           </picture>
-          {i === 0 && (
+          {/* Closing: sunrise inside the sky layer, behind the mountains (a temporary grade). */}
+          {!hero && i === 0 && <span class="v-sky__dawn"></span>}
+          {!hero && i === 0 && <span class="v-sky__sun"></span>}
+          {hero && i === 0 && (
             <div class="v-sky__stars">
               {stars.map((s) => (
                 <span class:list={[s.tw && 'tw']} style={`left:${s.x}%;top:${s.y}%;--s:${s.s}px;--o:${s.o};--d:-${s.d}s`}></span>
